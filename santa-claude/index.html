@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santa Claude 2026</title>
+<!-- tells browsers the page is already dark, so "auto dark mode" leaves it (and the white QR tile) alone -->
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Figtree:wght@400;500;700&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: a late-night TV game show in a pine forest. Host = big screen stage; players = phone buzzer pads. */
+:root {
+  --night: #08161a;
+  --pine: #0f2a2b;
+  --pine-2: #163a39;
+  --frost: #eaf4f1;
+  --muted: #94b3ab;
+  --gold: #f6c65b;
+  --berry: #e4415a;
+  --ice: #8fd0ff;
+  --line: rgba(234, 244, 241, .14);
+  --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(120% 80% at 50% 0%, var(--pine-2), var(--pine) 40%, var(--night) 100%) fixed, var(--night);
+  color: var(--frost);
+  font: 16px/1.45 var(--body);
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+  overflow-x: hidden;
+}
+[hidden] { display: none !important; }
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.85)); opacity: 0; transition: opacity 1.2s ease; }
+body.tense #vignette { opacity: 1; }
+main { position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; padding-block: 24px 40px; min-height: 100%; display: flex; flex-direction: column; }
+
+h1, h2, h3 { font-family: var(--display); font-weight: 700; text-wrap: balance; margin: 0; }
+.eyebrow { font: 700 .75rem/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; }
+
+.btn {
+  border: 0; border-radius: 14px; padding: 14px 22px;
+  font: 700 1rem/1 var(--display); letter-spacing: .02em;
+  background: var(--gold); color: #2a1a00;
+  box-shadow: 0 4px 0 #a97c1c;
+  transition: transform .08s ease, box-shadow .08s ease, opacity .2s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a97c1c; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.red { background: var(--berry); color: #fff; box-shadow: 0 4px 0 #8c1f33; }
+.btn.ghost { background: transparent; color: var(--frost); box-shadow: inset 0 0 0 2px var(--line); }
+.btn.big { font-size: 1.25rem; padding: 18px 30px; }
+
+label { display: grid; gap: 6px; font-weight: 700; font-size: .9rem; }
+input[type=text], input[type=password] {
+  width: 100%; padding: 14px 16px; border-radius: 12px;
+  border: 2px solid var(--line); background: rgba(0,0,0,.28); color: var(--frost);
+  font-size: 1.1rem;
+}
+input:focus { border-color: var(--gold); outline: none; }
+.err { color: #ff8b9c; font-weight: 700; min-height: 1.4em; margin: 0; }
+
+/* ---------- Home ---------- */
+#home { flex: 1; display: grid; place-items: center; text-align: center; }
+.logo { display: grid; gap: 10px; justify-items: center; }
+.logo h1 { font-size: clamp(2.6rem, 9vw, 6.5rem); font-weight: 900; line-height: .92; letter-spacing: -.02em; }
+.logo h1 .q { color: var(--gold); }
+.logo .year { font: 900 clamp(1rem, 3vw, 1.6rem)/1 var(--display); color: var(--berry); letter-spacing: .4em; padding-left: .4em; }
+.tag { max-width: 34rem; margin: 18px auto 30px; color: var(--muted); font-size: 1.1rem; }
+.choices { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.panel {
+  width: min(440px, 100%); margin: 0 auto; text-align: left; display: grid; gap: 16px;
+  background: rgba(8, 22, 26, .72); border: 1px solid var(--line); border-radius: 22px; padding: 24px;
+  backdrop-filter: blur(6px);
+}
+.panel h2 { font-size: 1.3rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > .btn { flex: 1; }
+
+/* ---------- Host ---------- */
+.hostbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.brand { font: 900 1.1rem/1 var(--display); }
+.brand span { color: var(--gold); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.3); border: 1px solid var(--line); font-weight: 700; font-size: .9rem; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #64e08a; box-shadow: 0 0 10px #64e08a; }
+
+#h-lobby { flex: 1; display: grid; gap: 28px; align-content: center; text-align: center; }
+#h-lobby h1 { font-size: clamp(2rem, 5vw, 3.6rem); }
+.join-steps { color: var(--muted); font-size: 1.15rem; max-width: 30rem; margin: 0; text-align: left; }
+.join-row { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; }
+.qr { flex: none; width: clamp(160px, 19vw, 240px); aspect-ratio: 1; max-width: 100%; padding: 4px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 6px var(--gold), 0 12px 40px rgba(0,0,0,.4); overflow: hidden; }
+.qr canvas { display: block; width: 100%; height: 100%; border-radius: 14px; image-rendering: pixelated; }
+.join-steps .scan { display: block; font: 700 1.3rem/1.2 var(--display); color: var(--frost); margin-bottom: 8px; }
+.join-steps code { color: var(--frost); background: rgba(0,0,0,.35); padding: 2px 8px; border-radius: 6px; word-break: break-all; }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card {
+  --pc: var(--muted);
+  position: relative; border-radius: 20px; padding: 18px 18px 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border: 2px solid color-mix(in srgb, var(--pc) 45%, transparent);
+  min-height: 150px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; text-align: left;
+  transition: transform .35s cubic-bezier(.2,.9,.3,1.3), box-shadow .4s, border-color .4s, opacity .4s;
+}
+.card.empty { border-style: dashed; border-color: var(--line); background: transparent; color: var(--muted); place-items: center; text-align: center; grid-template-rows: 1fr; }
+.card.offline { opacity: .45; }
+.card-name { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 1.15rem/1.1 var(--display); color: var(--pc); min-width: 0; }
+.card-name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score { flex: none; font: 900 1rem/1 var(--display); color: #10201f; background: var(--pc); border-radius: 999px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+.card-body { display: flex; align-items: center; font-size: 1.1rem; font-weight: 700; min-width: 0; }
+.card-body .val { font: 700 clamp(1.1rem, 2.2vw, 1.7rem)/1.15 var(--display); overflow-wrap: anywhere; }
+.card-note { font-size: .9rem; color: var(--muted); min-height: 1.3em; }
+.card.locked .card-body { color: var(--frost); }
+.lock { display: inline-flex; gap: 8px; align-items: center; }
+.lock svg { width: 22px; height: 22px; color: var(--pc); }
+.thinking span { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.thinking span:nth-child(2) { animation-delay: .2s; } .thinking span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.card.flip { animation: flip .6s ease; }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+.card.won { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(246,198,91,.25), 0 0 60px rgba(246,198,91,.45); transform: translateY(-8px) scale(1.04); }
+.card.won::after { content: "+1"; position: absolute; top: -18px; right: -10px; font: 900 1.4rem/1 var(--display); color: #2a1a00; background: var(--gold); padding: 8px 12px; border-radius: 14px; transform: rotate(8deg); animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
+.card.lost { opacity: .6; }
+@keyframes pop { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(8deg); } }
+
+#h-game { flex: 1; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 22px; }
+.qmeta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.qnum { font: 700 .95rem/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cat { font: 700 .8rem/1 var(--display); letter-spacing: .12em; text-transform: uppercase; padding: 8px 12px; border-radius: 8px; background: var(--berry); color: #fff; }
+#h-qtext { font-size: clamp(1.6rem, 3.6vw, 3.1rem); line-height: 1.15; max-width: 30ch; }
+.unit-hint { color: var(--muted); font-size: 1.1rem; margin-top: 10px; }
+
+#h-stage { display: grid; place-items: center; align-content: center; text-align: center; gap: 8px; min-height: 220px; }
+#h-status { font: 700 clamp(1.1rem, 2vw, 1.5rem)/1.2 var(--display); color: var(--muted); }
+#h-number { font: 900 clamp(2.6rem, 8vw, 6.4rem)/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(246,198,91,.35); overflow-wrap: anywhere; }
+#h-number.scramble { color: var(--frost); opacity: .8; filter: blur(.5px); animation: beat .55s infinite; text-shadow: none; }
+#h-number.slam { animation: slam .7s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } 30% { transform: scale(1); } 45% { transform: scale(1.03); } }
+@keyframes slam { 0% { transform: scale(2.6); opacity: 0; } 60% { transform: scale(.94); opacity: 1; } 100% { transform: scale(1); } }
+#h-sci { color: var(--muted); font-size: 1.1rem; }
+#h-winner { font: 700 clamp(1.2rem, 2.4vw, 1.8rem)/1.2 var(--display); color: var(--frost); }
+#h-fact { max-width: 52rem; color: var(--muted); font-size: 1.05rem; }
+
+/* number line */
+#h-line { position: relative; height: 86px; margin: 0 24px; }
+#h-line .axis { position: absolute; left: 0; right: 0; top: 50px; height: 4px; border-radius: 2px; background: var(--line); }
+#h-line .end { position: absolute; top: 62px; font-size: .8rem; color: var(--muted); }
+#h-line .end.r { right: 0; } #h-line .end.l { left: 0; }
+#h-line .scale { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); font-size: .75rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.pin { position: absolute; top: 18px; width: 0; animation: drop .45s cubic-bezier(.2,.9,.3,1.4); }
+.pin i { position: absolute; left: -11px; top: 0; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pc); box-shadow: 0 0 0 3px var(--night); }
+.pin b { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-size: .75rem; white-space: nowrap; color: var(--pc); }
+.pin.answer { top: 6px; z-index: 2; }
+.pin.answer i { left: -4px; top: 0; width: 8px; height: 50px; border-radius: 4px; transform: none; background: var(--gold); box-shadow: 0 0 24px var(--gold); }
+.pin.answer b { top: 58px; color: var(--gold); font-weight: 700; font-size: .85rem; background: var(--night); padding: 0 6px; border-radius: 4px; z-index: 3; }
+@keyframes drop { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.controls { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; min-height: 58px; }
+
+#h-final { flex: 1; display: grid; gap: 28px; align-content: center; justify-items: center; text-align: center; }
+#h-final h1 { font-size: clamp(2rem, 5vw, 3.8rem); }
+.podium { display: grid; gap: 12px; width: min(720px, 100%); }
+.prow { --pc: var(--muted); display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; background: rgba(255,255,255,.04); border: 2px solid color-mix(in srgb, var(--pc) 40%, transparent); animation: rise .6s both cubic-bezier(.2,.9,.3,1.2); text-align: left; }
+.prow.first { border-color: var(--gold); background: rgba(246,198,91,.1); box-shadow: 0 0 50px rgba(246,198,91,.25); }
+.prow .rank { font: 900 1.6rem/1 var(--display); color: var(--muted); }
+.prow.first .rank { color: var(--gold); }
+.prow .pn { font: 700 1.4rem/1.1 var(--display); color: var(--pc); overflow-wrap: anywhere; }
+.prow .ps { font: 900 1.8rem/1 var(--display); font-variant-numeric: tabular-nums; }
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+
+/* ---------- Player (phone) ---------- */
+#player { flex: 1; display: flex; flex-direction: column; gap: 18px; max-width: 520px; width: 100%; margin: 0 auto; }
+.pbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.me { --pc: var(--muted); display: inline-flex; align-items: center; gap: 8px; font: 700 1rem/1 var(--display); color: var(--pc); min-width: 0; }
+.me .sw { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--pc); }
+.me .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pscreen { flex: 1; display: grid; align-content: center; gap: 18px; }
+.pscreen.center { text-align: center; justify-items: center; }
+.pq { font-size: 1.45rem; line-height: 1.2; }
+.guessbox input { font: 700 1.6rem/1.2 var(--display); text-align: center; padding: 18px 12px; }
+.preview { min-height: 1.5em; text-align: center; color: var(--gold); font-weight: 700; font-size: 1.05rem; }
+.hint { font-size: .85rem; color: var(--muted); text-align: center; margin: 0; }
+.bigval { font: 900 clamp(1.8rem, 9vw, 2.6rem)/1.1 var(--display); color: var(--gold); overflow-wrap: anywhere; }
+.pulse { width: 92px; height: 92px; border-radius: 50%; background: var(--berry); animation: pulse 1.1s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(228,65,90,.6); } 100% { box-shadow: 0 0 0 40px rgba(228,65,90,0); } }
+.result-title { font-size: clamp(1.8rem, 8vw, 2.4rem); }
+.result-title.win { color: var(--gold); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.fact { background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+.fact .k { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.fact .v { font: 700 1.05rem/1.2 var(--display); overflow-wrap: anywhere; }
+.plist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; width: 100%; }
+.plist li { --pc: var(--muted); display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.28); border-left: 6px solid var(--pc); font-weight: 700; }
+.plist li .s { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10; background: var(--berry); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); display: flex; gap: 12px; align-items: center; }
+#toast .btn { padding: 8px 12px; font-size: .85rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="vignette"></div>
+
+<main>
+  <!-- ================= HOME ================= -->
+  <section id="home" class="screen">
+    <div>
+      <div class="logo">
+        <span class="eyebrow">A Christmas numbers quiz</span>
+        <h1>Santa Claude<span class="q">?</span></h1>
+        <span class="year">2026</span>
+      </div>
+      <p class="tag">Ten impossible questions. Every answer is a number. Nobody knows it, so get closest and take the point.</p>
+
+      <div id="home-choose" class="choices">
+        <button class="btn big" id="go-host">Host on the big screen</button>
+        <button class="btn big red" id="go-join">Join on my phone</button>
+      </div>
+
+      <form id="host-form" class="panel" hidden autocomplete="off">
+        <h2>Host a game</h2>
+        <p class="muted" style="margin:0">Pick a password and tell it to your 1–4 players. This screen becomes the quiz board.</p>
+        <label for="host-pw">Game password
+          <input type="text" id="host-pw" maxlength="40" placeholder="e.g. mince-pie-42" required>
+        </label>
+        <p class="err" id="host-err"></p>
+        <div class="row">
+          <button type="button" class="btn ghost" data-back>Back</button>
+          <button type="submit" class="btn" id="host-open">Open the game</button>
+        </div>
+      </form>
+
+      <form id="join-form" class="panel" hidden autocomplete="off">
+        <h2>Join a game</h2>
+        <label for="join-name">Your name
+          <input type="text" id="join-name" maxlength="16" placeholder="e.g. Rudolph" required>
+        </label>
+        <label for="join-pw">Game password
+          <input type="text" id="join-pw" maxlength="40" placeholder="From the host" required autocapitalize="off" autocorrect="off" spellcheck="false">
+        </label>
+        <p class="err" id="join-err"></p>
+        <div class="row">
+          <button type="button" class="btn ghost" data-back>Back</button>
+          <button type="submit" class="btn red" id="join-go">Join</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= HOST ================= -->
+  <section id="host" class="screen" hidden>
+    <div class="hostbar">
+      <div class="brand">Santa Claude <span>2026</span></div>
+      <div class="row">
+        <span class="chip" id="h-conn"><span class="dot"></span> Game open</span>
+        <button class="chip" id="h-mute" type="button">Sound on</button>
+      </div>
+    </div>
+
+    <div id="h-lobby" class="hscreen">
+      <div>
+        <span class="eyebrow">Waiting for players</span>
+        <h1 style="margin-top:12px">Grab your phones</h1>
+      </div>
+      <div class="join-row">
+        <div class="qr" id="h-qr" role="img" aria-label="QR code that opens the game's join page" hidden></div>
+        <p class="join-steps"><span class="scan">Scan to join</span>Or open <code id="h-url"></code> on your phone and tap <b>Join</b>. Then type your name and the game password.</p>
+      </div>
+      <div class="cards" id="h-lobby-cards"></div>
+      <div><button class="btn big" id="h-start" disabled>Start the quiz</button></div>
+    </div>
+
+    <div id="h-game" class="hscreen" hidden>
+      <div>
+        <div class="qmeta"><span class="cat" id="h-cat"></span><span class="qnum" id="h-qnum"></span></div>
+        <h2 id="h-qtext" style="margin-top:14px"></h2>
+        <div class="unit-hint" id="h-unit"></div>
+      </div>
+      <div id="h-line" hidden></div>
+      <div id="h-stage">
+        <div id="h-status"></div>
+        <div id="h-number" hidden></div>
+        <div id="h-sci" hidden></div>
+        <div id="h-winner" hidden></div>
+        <div id="h-fact" hidden></div>
+      </div>
+      <div class="cards" id="h-cards"></div>
+      <div class="controls">
+        <button class="btn ghost" id="h-revealnow" hidden>Reveal now</button>
+        <button class="btn big" id="h-next" hidden>Next question</button>
+      </div>
+    </div>
+
+    <div id="h-final" class="hscreen" hidden>
+      <span class="eyebrow">Final scores</span>
+      <h1 id="h-champ"></h1>
+      <div class="podium" id="h-podium"></div>
+      <button class="btn big" id="h-again">Play again</button>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER ================= -->
+  <section id="player" class="screen" hidden>
+    <div class="pbar">
+      <span class="me" id="p-me"><span class="sw"></span><span class="nm"></span></span>
+      <span class="chip" id="p-score">0 pts</span>
+    </div>
+
+    <div id="p-connecting" class="pscreen center">
+      <div class="pulse"></div>
+      <h2>Finding the game…</h2>
+    </div>
+
+    <div id="p-wait" class="pscreen center" hidden>
+      <span class="eyebrow">You're in</span>
+      <h2>Waiting for the host to start</h2>
+      <ul class="plist" id="p-wait-list"></ul>
+    </div>
+
+    <form id="p-question" class="pscreen" hidden autocomplete="off">
+      <div><span class="cat" id="p-cat"></span> <span class="qnum" id="p-qnum"></span></div>
+      <h2 class="pq" id="p-qtext"></h2>
+      <div class="muted" id="p-unit"></div>
+      <label class="guessbox" for="p-guess">Your guess
+        <input type="text" id="p-guess" inputmode="decimal" enterkeyhint="done" placeholder="Type a number">
+      </label>
+      <div class="preview" id="p-preview"></div>
+      <p class="hint">You can type 1500, 2.5 million, 4.3e19 or 4.3 x 10^19</p>
+      <button class="btn big red" type="submit" id="p-lock">Lock in my guess</button>
+    </form>
+
+    <div id="p-locked" class="pscreen center" hidden>
+      <span class="eyebrow">Locked in</span>
+      <div class="bigval" id="p-locked-val"></div>
+      <p class="muted">Waiting for everyone else…</p>
+    </div>
+
+    <div id="p-reveal" class="pscreen center" hidden>
+      <div class="pulse"></div>
+      <h2>Eyes on the big screen</h2>
+    </div>
+
+    <div id="p-result" class="pscreen center" hidden>
+      <h2 class="result-title" id="p-res-title"></h2>
+      <p class="muted" id="p-res-sub" style="margin:0"></p>
+      <div class="facts">
+        <div class="fact"><div class="k">Answer</div><div class="v" id="p-res-ans"></div></div>
+        <div class="fact"><div class="k">Your guess</div><div class="v" id="p-res-you"></div></div>
+      </div>
+      <p class="hint">The host moves on to the next question.</p>
+    </div>
+
+    <div id="p-final" class="pscreen center" hidden>
+      <span class="eyebrow">Game over</span>
+      <h2 id="p-final-title"></h2>
+      <ul class="plist" id="p-final-list"></ul>
+    </div>
+  </section>
+</main>
+
+<div id="toast" hidden></div>
+
+<script>
+/* =====================================================================
+   QUESTIONS — every answer is a number. log:true scores by how many
+   times off you are (fair for huge numbers); otherwise by plain distance.
+   ===================================================================== */
+const QUESTIONS = [
+  { cat: 'Science', q: 'Approximately how many atoms are there in a single grain of sand?', a: 4.3e19, unit: 'atoms', log: true,
+    fact: 'A typical grain of sand holds roughly 43 quintillion atoms, mostly silicon and oxygen.' },
+  { cat: 'Nature', q: 'What is the fastest recorded diving speed of a peregrine falcon, in km/h?', a: 389, unit: 'km/h',
+    fact: 'A peregrine was clocked at 389 km/h (242 mph) in a hunting stoop, making it the fastest animal on Earth.' },
+  { cat: 'Pop Music', q: 'In what year did Mariah Carey’s “All I Want for Christmas Is You” first reach No. 1 on the US Billboard Hot 100?', a: 2019, kind: 'year',
+    fact: 'Released in 1994, it took 25 years to finally top the Hot 100, in December 2019.' },
+  { cat: 'AI', q: 'In what year did IBM’s Deep Blue beat world chess champion Garry Kasparov in a match?', a: 1997, kind: 'year',
+    fact: 'Kasparov won their first match in 1996. Deep Blue won the 1997 rematch 3½–2½.' },
+  { cat: 'Celebrities', q: 'How many Grammy Awards had Beyoncé won after the February 2025 ceremony?', a: 35, unit: 'Grammys',
+    fact: 'Cowboy Carter took her to 35 wins, the most of any artist in Grammy history.' },
+  { cat: 'History', q: 'In what year was the first commercial Christmas card printed?', a: 1843, kind: 'year',
+    fact: 'Sir Henry Cole commissioned it in London in 1843. About 1,000 were printed and sold for a shilling each.' },
+  { cat: 'Geography', q: 'Santa’s commute: roughly how far is it from London to the North Pole, in kilometres?', a: 4280, unit: 'km',
+    fact: 'London sits at about 51.5° N, leaving 38.5° of latitude to the Pole: about 4,280 km.' },
+  { cat: 'Industry', q: 'How many tonnes does the iron structure of the Eiffel Tower weigh?', a: 7300, unit: 'tonnes',
+    fact: 'The puddled-iron frame weighs about 7,300 tonnes. With everything else added, the tower is around 10,100 tonnes.' },
+  { cat: 'Space', q: 'What is the average distance from the Earth to the Moon, in kilometres?', a: 384400, unit: 'km', log: true,
+    fact: 'On average the Moon is 384,400 km away, and it drifts about 3.8 cm further every year.' },
+  { cat: 'Christmas', q: 'In “The Twelve Days of Christmas”, how many gifts does my true love give me in total?', a: 364, unit: 'gifts',
+    fact: '12 partridges, 22 turtle doves, 30 French hens… 364 gifts in all: one for every day of the year bar one.' },
+];
+
+const COLORS = ['#ff6b7f', '#f6c65b', '#8fd0ff', '#8ee28a'];
+const MAX_PLAYERS = 4;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const store = {
+  get(k) { try { return localStorage.getItem('sc26.' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('sc26.' + k, v); } catch {} },
+};
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); }
+function showIn(group, id) { document.querySelectorAll(group).forEach(s => s.hidden = s.id !== id); }
+let toastTimer;
+function toast(msg, action) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>`;
+  if (action) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = action.label; b.onclick = () => { t.hidden = true; action.fn(); }; t.append(b); }
+  t.hidden = false; clearTimeout(toastTimer);
+  if (!action) toastTimer = setTimeout(() => t.hidden = true, 4000);
+}
+
+/* Password -> room id. Same password on every device gives the same id. */
+function cyrb53(str, seed) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+function roomId(pw) { const p = pw.trim().toLowerCase(); return `santa-claude-2026-${cyrb53(p, 7)}-${cyrb53(p, 1225)}`; }
+
+/* ---------- numbers ---------- */
+const SUFFIX = { k: 1e3, thousand: 1e3, m: 1e6, mil: 1e6, million: 1e6, millions: 1e6, b: 1e9, bn: 1e9, billion: 1e9, billions: 1e9,
+  t: 1e12, tn: 1e12, trillion: 1e12, trillions: 1e12, quadrillion: 1e15, quintillion: 1e18, sextillion: 1e21, septillion: 1e24 };
+function parseGuess(raw) {
+  let s = String(raw ?? '').trim().toLowerCase().replace(/[,\s_']/g, '').replace(/[×*]/g, 'x');
+  if (!s) return null;
+  let m = s.match(/^(\d*\.?\d+)?x?10\^(-?\d+)$/);
+  if (m) { const v = (m[1] ? parseFloat(m[1]) : 1) * Math.pow(10, +m[2]); return isFinite(v) ? v : null; }
+  m = s.match(/^(-?\d*\.?\d+)(e[+-]?\d+)?([a-z]*)$/);
+  if (!m) return null;
+  let v = parseFloat(m[1] + (m[2] || ''));
+  if (m[3]) { if (!(m[3] in SUFFIX)) return null; v *= SUFFIX[m[3]]; }
+  return isFinite(v) ? v : null;
+}
+const BIG = [[1e21, 'sextillion'], [1e18, 'quintillion'], [1e15, 'quadrillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']];
+const sig = (n, d = 3) => Number(n.toPrecision(d)).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function sci(n) { const e = Math.floor(Math.log10(Math.abs(n))); return `${sig(n / Math.pow(10, e))} × 10${String(e).split('').map(c => SUP[c]).join('')}`; }
+function fmt(n, q) {
+  if (n == null || !isFinite(n)) return '—';
+  if (q && q.kind === 'year') return String(Math.round(n));
+  const a = Math.abs(n);
+  if (a >= 1e24) return sci(n);
+  for (const [v, w] of BIG) if (a >= v) return `${sig(n / v)} ${w}`;
+  return n.toLocaleString('en-GB', { maximumFractionDigits: a < 10 ? 2 : a < 1000 ? 1 : 0 });
+}
+function fmtU(n, q) { const s = fmt(n, q); return q && q.unit ? `${s} ${q.unit}` : s; }
+function dist(g, q) {
+  if (g == null || !isFinite(g)) return Infinity;
+  if (q.log) return g > 0 ? Math.abs(Math.log10(g / q.a)) : Infinity;
+  return Math.abs(g - q.a);
+}
+function offBy(g, q) {
+  if (g == null) return '';
+  if (q.log) {
+    if (g <= 0) return 'Way off';
+    const r = g / q.a;
+    if (Math.abs(Math.log10(r)) < 0.0005) return 'Bullseye!';
+    const x = r >= 1 ? r : 1 / r;
+    return `${x >= 1000 ? fmt(x) : sig(x, 2)}× too ${r >= 1 ? 'high' : 'low'}`;
+  }
+  const d = g - q.a;
+  if (d === 0) return 'Bullseye!';
+  if (q.kind === 'year') { const y = Math.abs(Math.round(d)); return `${y} year${y === 1 ? '' : 's'} too ${d > 0 ? 'late' : 'early'}`; }
+  return `${fmt(Math.abs(d))} too ${d > 0 ? 'high' : 'low'}`;
+}
+
+/* ---------- sound (all synthesised, no files) ---------- */
+const Sound = {
+  ctx: null, out: null, on: true, _noise: null,
+  init() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = this.ctx.createGain(); this.out.gain.value = .7; this.out.connect(this.ctx.destination); } catch { return; } }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  ok() { return this.on && this.ctx; },
+  noise() {
+    if (!this._noise) { const b = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this._noise = b; }
+    const s = this.ctx.createBufferSource(); s.buffer = this._noise; return s;
+  },
+  hit(t, vol, freq, dur, type = 'bandpass') {
+    const s = this.noise(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    f.type = type; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + dur + .05);
+  },
+  tone(freq, t, dur, type = 'sine', vol = .2) {
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + .05);
+  },
+  join() { if (!this.ok()) return; const t = this.ctx.currentTime; [784, 1047, 1319].forEach((f, i) => this.tone(f, t + i * .07, .35, 'triangle', .14)); },
+  lock() { if (!this.ok()) return; const t = this.ctx.currentTime; this.tone(988, t, .18, 'square', .05); this.tone(1480, t + .06, .3, 'sine', .12); },
+  pop() { if (!this.ok()) return; const t = this.ctx.currentTime; this.hit(t, .5, 140, .25, 'lowpass'); this.tone(523, t, .2, 'triangle', .12); },
+  drumroll(sec) {
+    if (!this.ok()) return; const t0 = this.ctx.currentTime; let t = t0;
+    while (t < t0 + sec) { const p = (t - t0) / sec; this.hit(t, .12 + .55 * p * p, 260 + 120 * p, .07); t += .085 - .05 * p; }
+    // rising low rumble
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(55, t0); o.frequency.exponentialRampToValueAtTime(110, t0 + sec);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.06, t0 + sec); g.gain.exponentialRampToValueAtTime(.0001, t0 + sec + .1);
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400;
+    o.connect(f); f.connect(g); g.connect(this.out); o.start(t0); o.stop(t0 + sec + .2);
+  },
+  heartbeat(sec) {
+    if (!this.ok()) return; const t0 = this.ctx.currentTime;
+    for (let t = t0; t < t0 + sec; t += .55) { this.hit(t, .7, 70, .18, 'lowpass'); this.hit(t + .16, .45, 70, .16, 'lowpass'); }
+  },
+  reveal() {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    this.hit(t, .9, 90, .5, 'lowpass');
+    this.hit(t, .35, 6000, 2.2, 'highpass');
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, t + .02, 2.2, 'triangle', .1));
+    [2093, 2637, 3136, 2637, 3520].forEach((f, i) => this.tone(f, t + .25 + i * .11, .5, 'sine', .07));
+  },
+  fanfare() {
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    [[523, 0], [659, .15], [784, .3], [1047, .5], [784, .7], [1047, .85]].forEach(([f, d]) => this.tone(f, t + d, .45, 'square', .05));
+    [1047, 1319, 1568].forEach(f => this.tone(f, t + .85, 1.8, 'triangle', .09));
+  },
+};
+
+/* ---------- snow ---------- */
+const Snow = (() => {
+  const cv = $('#snow'), cx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, flakes = [], bursts = [];
+  function size() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; }
+  size(); addEventListener('resize', size);
+  const n = reduce ? 40 : 110;
+  for (let i = 0; i < n; i++) flakes.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2.2 + .6, s: Math.random() * .0012 + .0004, w: Math.random() * 6.28 });
+  function burst(color, count = 90) {
+    if (reduce) return;
+    for (let i = 0; i < count; i++) bursts.push({ x: Math.random(), y: -.05 - Math.random() * .3, vx: (Math.random() - .5) * .003, vy: Math.random() * .006 + .004, r: Math.random() * 4 + 2, a: Math.random() * 6.28, c: color });
+  }
+  function frame() {
+    cx.clearRect(0, 0, W, H);
+    const d = Math.min(devicePixelRatio || 1, 2);
+    cx.fillStyle = 'rgba(234,244,241,.75)';
+    for (const f of flakes) {
+      f.y += reduce ? 0 : f.s; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+      cx.beginPath(); cx.arc((f.x + Math.sin(f.w) * .01) * W, f.y * H, f.r * d, 0, 6.28); cx.fill();
+    }
+    bursts = bursts.filter(b => b.y < 1.1);
+    for (const b of bursts) {
+      b.x += b.vx; b.y += b.vy; b.a += .12;
+      cx.save(); cx.translate(b.x * W, b.y * H); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.r * d, -b.r * d / 2, b.r * 2 * d, b.r * d); cx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+  return { burst };
+})();
+
+/* =====================================================================
+   HOME
+   ===================================================================== */
+$('#go-host').onclick = () => { $('#home-choose').hidden = true; $('#host-form').hidden = false; $('#host-pw').focus(); };
+$('#go-join').onclick = () => { $('#home-choose').hidden = true; $('#join-form').hidden = false; $(store.get('name') ? '#join-pw' : '#join-name').focus(); };
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { $('#host-form').hidden = $('#join-form').hidden = true; $('#home-choose').hidden = false; });
+$('#join-name').value = store.get('name') || '';
+$('#join-pw').value = store.get('pw') || '';
+if (location.hash === '#join') $('#go-join').click(); // the host's QR code lands here
+if (typeof Peer === 'undefined') { $('#host-err').textContent = $('#join-err').textContent = 'Could not load the connection library. Check your internet connection and reload.'; }
+
+$('#host-form').onsubmit = e => {
+  e.preventDefault();
+  const pw = $('#host-pw').value.trim();
+  if (pw.length < 3) { $('#host-err').textContent = 'Use at least 3 characters.'; return; }
+  Sound.init();
+  hostOpen(pw);
+};
+$('#join-form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#join-name').value.trim(), pw = $('#join-pw').value.trim();
+  if (!name) { $('#join-err').textContent = 'Type your name.'; return; }
+  if (!pw) { $('#join-err').textContent = 'Type the game password from the host.'; return; }
+  store.set('name', name); store.set('pw', pw);
+  playerJoin(name, pw);
+};
+
+/* =====================================================================
+   HOST
+   ===================================================================== */
+const Hs = { peer: null, players: [], qi: -1, phase: 'lobby', busy: false, revealTimer: null, opened: false };
+const lockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+function hostOpen(pw) {
+  if (typeof Peer === 'undefined') return;
+  $('#host-err').textContent = ''; $('#host-open').disabled = true; $('#host-open').textContent = 'Opening…';
+  const peer = new Peer(roomId(pw), { debug: 1 });
+  Hs.peer = peer;
+  peer.on('open', () => {
+    Hs.opened = true;
+    showScreen('host'); showIn('.hscreen', 'h-lobby');
+    const url = location.href.split('#')[0];
+    $('#h-url').textContent = url;
+    drawQr(url + '#join');
+    renderHost();
+  });
+  peer.on('connection', conn => {
+    conn.on('data', d => hostData(conn, d));
+    conn.on('close', () => hostDrop(conn));
+    conn.on('error', () => hostDrop(conn));
+  });
+  peer.on('disconnected', () => { setConn(false); if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
+  peer.on('open', () => setConn(true));
+  peer.on('error', err => {
+    const msg = err.type === 'unavailable-id' ? 'A game is already open with that password. Choose a different one.'
+      : err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' ? 'Could not reach the connection server. Check your internet and try again.'
+      : err.type === 'browser-incompatible' ? 'This browser does not support WebRTC. Try Chrome, Safari or Firefox.'
+      : null;
+    if (!Hs.opened) {
+      $('#host-err').textContent = msg || `Could not open the game (${err.type}).`;
+      $('#host-open').disabled = false; $('#host-open').textContent = 'Open the game';
+      try { peer.destroy(); } catch {}
+    } else if (msg) toast(msg);
+  });
+}
+function drawQr(text) {
+  const box = $('#h-qr');
+  if (typeof qrcode === 'undefined') { box.hidden = true; return; } // library blocked: the written URL still works
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+  // drawn on a canvas (pixels, not styled elements) so browser dark modes can't recolour it
+  const n = qr.getModuleCount(), quiet = 2, s = Math.ceil(480 / (n + quiet * 2)), size = (n + quiet * 2) * s;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, size, size);
+  cx.fillStyle = '#000000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect((c + quiet) * s, (r + quiet) * s, s, s);
+  box.replaceChildren(cv);
+  box.hidden = false;
+}
+function setConn(ok) { $('#h-conn').innerHTML = ok ? '<span class="dot"></span> Game open' : '<span class="dot" style="background:var(--berry);box-shadow:0 0 10px var(--berry)"></span> Reconnecting…'; }
+$('#h-mute').onclick = () => { Sound.on = !Sound.on; Sound.init(); $('#h-mute').textContent = Sound.on ? 'Sound on' : 'Sound off'; };
+
+function hostData(conn, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'join') {
+    let name = String(d.name || '').trim().slice(0, 16) || 'Elf';
+    let p = Hs.players.find(x => d.pid && x.pid === d.pid) || Hs.players.find(x => !x.online && x.name.toLowerCase() === name.toLowerCase());
+    if (!p) {
+      if (Hs.players.length >= MAX_PLAYERS) { conn.send({ t: 'reject', reason: `This game is full (${MAX_PLAYERS} players).` }); setTimeout(() => conn.close(), 600); return; }
+      const base = name; let n = 2;
+      while (Hs.players.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${base} ${n++}`;
+      const color = COLORS.find(c => !Hs.players.some(x => x.color === c));
+      p = { pid: String(d.pid || rid()).slice(0, 40), name, color, score: 0, online: true, guess: null, revealed: false, won: false };
+      Hs.players.push(p);
+      Sound.join();
+    }
+    if (p.conn && p.conn !== conn) { const old = p.conn; p.conn = null; try { old.close(); } catch {} }
+    p.conn = conn; p.online = true; conn._pid = p.pid;
+    conn.send({ t: 'welcome', pid: p.pid, name: p.name, color: p.color });
+    renderHost(); broadcast();
+    return;
+  }
+  const p = Hs.players.find(x => x.pid === conn._pid);
+  if (!p) return;
+  if (d.t === 'guess') {
+    if (Hs.phase !== 'question' || d.qi !== Hs.qi || p.guess != null) return;
+    const v = Number(d.value);
+    if (!isFinite(v)) return;
+    p.guess = v; Sound.lock();
+    renderHost(); sendView(p); checkAllIn();
+  }
+}
+function hostDrop(conn) {
+  const p = Hs.players.find(x => x.pid === conn._pid);
+  if (!p || p.conn !== conn) return;
+  p.online = false; p.conn = null;
+  renderHost(); checkAllIn();
+}
+function sendView(p) {
+  if (!p.conn || !p.conn.open) return;
+  const q = QUESTIONS[Hs.qi];
+  const standings = Hs.players.map(x => ({ name: x.name, color: x.color, score: x.score }));
+  let v = { t: 'view', phase: Hs.phase, score: p.score, standings };
+  if (Hs.phase === 'question') Object.assign(v, { qi: Hs.qi, total: QUESTIONS.length, cat: q.cat, text: q.q, unit: q.unit || '', kind: q.kind || '', myGuess: p.guess, myGuessText: p.guess != null ? fmtU(p.guess, q) : '' });
+  if (Hs.phase === 'result') {
+    const winners = Hs.players.filter(x => x.won).map(x => x.name);
+    Object.assign(v, { qi: Hs.qi, answerText: fmtU(q.a, q), youWon: p.won, winners, yourGuessText: p.guess != null ? fmtU(p.guess, q) : 'No guess', offBy: offBy(p.guess, q) });
+  }
+  try { p.conn.send(v); } catch {}
+}
+function broadcast() { Hs.players.forEach(sendView); }
+
+function checkAllIn() {
+  if (Hs.phase !== 'question' || Hs.busy) return;
+  const live = Hs.players.filter(p => p.online);
+  const any = Hs.players.some(p => p.guess != null);
+  clearTimeout(Hs.revealTimer);
+  if (any && live.every(p => p.guess != null)) Hs.revealTimer = setTimeout(runReveal, 900);
+}
+
+function cardHtml(p, mode) {
+  if (!p) return `<div class="card empty"><span>Waiting for a player…</span></div>`;
+  const q = QUESTIONS[Hs.qi];
+  let body = '', note = '', cls = ['card'];
+  if (!p.online) cls.push('offline');
+  if (mode === 'lobby') {
+    body = `<span class="muted">${p.online ? 'Ready' : 'Disconnected'}</span>`;
+  } else if (p.revealed) {
+    body = p.guess != null ? `<span class="val">${esc(fmt(p.guess, q))}</span>` : `<span class="muted">No guess</span>`;
+    if (Hs.phase === 'result') { note = esc(offBy(p.guess, q)); cls.push(p.won ? 'won' : 'lost'); }
+  } else if (p.guess != null) {
+    cls.push('locked'); body = `<span class="lock">${lockSvg} Locked in</span>`;
+  } else {
+    body = p.online ? `<span class="thinking" aria-label="Thinking"><span></span><span></span><span></span></span>` : `<span class="muted">Disconnected</span>`;
+  }
+  return `<div class="${cls.join(' ')}" style="--pc:${p.color}" data-pid="${esc(p.pid)}">
+    <div class="card-name"><span class="nm">${esc(p.name)}</span><span class="score">${p.score}</span></div>
+    <div class="card-body">${body}</div>
+    <div class="card-note">${note}</div></div>`;
+}
+function renderHost() {
+  if (Hs.phase === 'lobby') {
+    const slots = []; for (let i = 0; i < MAX_PLAYERS; i++) slots.push(cardHtml(Hs.players[i], 'lobby'));
+    $('#h-lobby-cards').innerHTML = slots.join('');
+    $('#h-start').disabled = !Hs.players.some(p => p.online);
+    return;
+  }
+  if (Hs.phase === 'question' || Hs.phase === 'reveal' || Hs.phase === 'result') {
+    $('#h-cards').innerHTML = Hs.players.map(p => cardHtml(p, 'game')).join('');
+    if (Hs.phase === 'question') {
+      const n = Hs.players.filter(p => p.guess != null).length, live = Hs.players.filter(p => p.online || p.guess != null).length;
+      $('#h-status').textContent = `${n} of ${live} guess${live === 1 ? '' : 'es'} locked in`;
+      $('#h-revealnow').hidden = n === 0;
+    }
+  }
+}
+
+function startQuestion(i) {
+  Hs.qi = i; Hs.phase = 'question'; Hs.busy = false;
+  Hs.players.forEach(p => { p.guess = null; p.revealed = false; p.won = false; });
+  const q = QUESTIONS[i];
+  showIn('.hscreen', 'h-game');
+  $('#h-cat').textContent = q.cat;
+  $('#h-qnum').textContent = `Question ${i + 1} of ${QUESTIONS.length}`;
+  $('#h-qtext').textContent = q.q;
+  $('#h-unit').textContent = q.kind === 'year' ? 'Answer with a year' : q.unit ? `Answer in ${q.unit}` : '';
+  $('#h-line').hidden = true; $('#h-line').innerHTML = '';
+  ['#h-number', '#h-sci', '#h-winner', '#h-fact'].forEach(s => $(s).hidden = true);
+  $('#h-status').hidden = false;
+  $('#h-next').hidden = true;
+  document.body.classList.remove('tense');
+  renderHost(); broadcast();
+}
+$('#h-start').onclick = () => { Sound.init(); startQuestion(0); };
+$('#h-revealnow').onclick = () => { clearTimeout(Hs.revealTimer); runReveal(); };
+$('#h-next').onclick = () => { Hs.qi + 1 < QUESTIONS.length ? startQuestion(Hs.qi + 1) : showFinal(); };
+$('#h-again').onclick = () => { Hs.players.forEach(p => p.score = 0); startQuestion(0); };
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || $('#host').hidden) return;
+  if (e.key !== 'Enter' && e.key !== 'ArrowRight' && e.key !== ' ') return;
+  const b = [$('#h-next'), $('#h-again')].find(x => !x.hidden && x.offsetParent);
+  if (b && document.activeElement !== b) { e.preventDefault(); b.click(); }
+});
+
+function buildLine(q, vals) {
+  const xs = vals.filter(v => v != null && isFinite(v)).map(v => q.log ? Math.log10(Math.max(v, 1e-9)) : v);
+  let lo = Math.min(...xs), hi = Math.max(...xs);
+  const span = hi - lo;
+  const pad = q.log ? Math.max(.3, span * .1) : Math.max(span * .1, Math.abs(hi) * .01, 1);
+  lo -= pad; hi += pad;
+  const pos = v => { const x = q.log ? Math.log10(Math.max(v, 1e-9)) : v; return Math.min(100, Math.max(0, (x - lo) / (hi - lo) * 100)); };
+  const inv = x => q.log ? Math.pow(10, x) : x;
+  const el = $('#h-line');
+  el.innerHTML = `<div class="axis"></div><span class="end l">${esc(fmt(inv(lo), q))}</span><span class="end r">${esc(fmt(inv(hi), q))}</span>${q.log ? '<span class="scale">Log scale</span>' : ''}`;
+  el.hidden = false;
+  return { pos, lo, hi, inv };
+}
+function addPin(left, color, label, answer) {
+  const pin = document.createElement('div');
+  pin.className = 'pin' + (answer ? ' answer' : '');
+  pin.style.left = left + '%'; pin.style.setProperty('--pc', color);
+  pin.innerHTML = `<i></i><b>${esc(label)}</b>`;
+  $('#h-line').append(pin);
+}
+
+async function runReveal() {
+  if (Hs.phase !== 'question' || Hs.busy) return;
+  Hs.busy = true; Hs.phase = 'reveal';
+  $('#h-revealnow').hidden = true;
+  const q = QUESTIONS[Hs.qi], qi = Hs.qi;
+  broadcast(); renderHost();
+
+  $('#h-status').textContent = 'All guesses are in!';
+  Sound.pop();
+  await sleep(1300);
+
+  // 1. turn the cards over one by one, lowest guess first
+  const guessers = Hs.players.filter(p => p.guess != null).sort((a, b) => a.guess - b.guess);
+  const line = buildLine(q, [...guessers.map(p => p.guess), q.a]);
+  $('#h-status').textContent = 'Here’s what you said…';
+  for (const p of guessers) {
+    p.revealed = true; renderHost();
+    document.querySelector(`.card[data-pid="${CSS.escape(p.pid)}"]`)?.classList.add('flip');
+    addPin(line.pos(p.guess), p.color, p.name);
+    Sound.pop();
+    await sleep(1000);
+  }
+  Hs.players.forEach(p => p.revealed = true); renderHost();
+  await sleep(700);
+
+  // 2. the build-up
+  const DRUM = 5200;
+  document.body.classList.add('tense');
+  $('#h-status').textContent = 'And the answer is…';
+  const num = $('#h-number');
+  num.hidden = false; num.className = 'scramble';
+  Sound.heartbeat(DRUM / 1000 * .55); setTimeout(() => Sound.drumroll(DRUM / 1000 * .5), DRUM * .5);
+  const t0 = performance.now();
+  while (performance.now() - t0 < DRUM) {
+    const p = (performance.now() - t0) / DRUM;
+    const x = line.lo + Math.random() * (line.hi - line.lo);
+    let v = line.inv(x); if (q.kind === 'year' || q.a >= 100) v = Math.round(v);
+    num.textContent = fmt(Math.max(v, 0), q);
+    await sleep(45 + 260 * p * p);
+  }
+  await sleep(380);
+  if (Hs.qi !== qi) return;
+
+  // 3. slam
+  document.body.classList.remove('tense');
+  num.className = ''; void num.offsetWidth; num.className = 'slam';
+  num.textContent = fmtU(q.a, q);
+  $('#h-status').hidden = true;
+  if (q.a >= 1e9) { $('#h-sci').textContent = sci(q.a); $('#h-sci').hidden = false; }
+  addPin(line.pos(q.a), 'var(--gold)', 'Answer', true);
+  Sound.reveal();
+
+  let best = Infinity;
+  Hs.players.forEach(p => { const d = dist(p.guess, q); if (d < best) best = d; });
+  const tol = q.log ? 1e-9 : 1e-9 * Math.max(1, Math.abs(q.a));
+  const winners = isFinite(best) ? Hs.players.filter(p => Math.abs(dist(p.guess, q) - best) <= tol) : [];
+  winners.forEach(p => { p.won = true; p.score += 1; });
+  Hs.phase = 'result';
+  renderHost(); broadcast();
+
+  await sleep(900);
+  const w = $('#h-winner');
+  const bull = winners.some(p => dist(p.guess, q) === 0);
+  w.textContent = !winners.length ? 'Nobody guessed. No point this time.'
+    : winners.length === 1 ? `${bull ? 'Bullseye! ' : ''}${winners[0].name} takes the point!`
+    : `${winners.map(p => p.name).join(' & ')} share the point!`;
+  w.hidden = false;
+  if (winners.length) { Sound.fanfare(); winners.forEach(p => Snow.burst(p.color, 70)); Snow.burst('#f6c65b', 50); }
+  $('#h-fact').textContent = q.fact; $('#h-fact').hidden = false;
+  await sleep(600);
+  $('#h-next').textContent = Hs.qi + 1 < QUESTIONS.length ? 'Next question' : 'See the final scores';
+  $('#h-next').hidden = false; $('#h-next').focus();
+  Hs.busy = false;
+}
+
+function showFinal() {
+  Hs.phase = 'final';
+  showIn('.hscreen', 'h-final');
+  const sorted = [...Hs.players].sort((a, b) => b.score - a.score);
+  const top = sorted.length ? sorted[0].score : 0;
+  const champs = sorted.filter(p => p.score === top && top > 0);
+  $('#h-champ').textContent = !champs.length ? 'Nobody scored. Santa is disappointed.'
+    : champs.length === 1 ? `${champs[0].name} is the Santa Claude Champion 2026!` : `${champs.map(p => p.name).join(' & ')} share the crown!`;
+  let rank = 0, last = null;
+  $('#h-podium').innerHTML = sorted.map((p, i) => {
+    if (p.score !== last) { rank = i + 1; last = p.score; }
+    return `<div class="prow ${p.score === top && top > 0 ? 'first' : ''}" style="--pc:${p.color};animation-delay:${(sorted.length - i) * .35}s">
+      <span class="rank">${rank}</span><span class="pn">${esc(p.name)}</span><span class="ps">${p.score}</span></div>`;
+  }).join('');
+  Sound.fanfare(); champs.forEach(p => Snow.burst(p.color, 120)); Snow.burst('#f6c65b', 120);
+  broadcast();
+  $('#h-again').focus();
+}
+
+/* =====================================================================
+   PLAYER
+   ===================================================================== */
+/* player id lives per tab, so a reload rejoins as the same player but two tabs are two players */
+const tabStore = {
+  get(k) { try { return sessionStorage.getItem('sc26.' + k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem('sc26.' + k, v); } catch {} },
+};
+const Ps = { peer: null, conn: null, name: '', pw: '', pid: tabStore.get('pid') || rid(), joined: false, qi: -1 };
+tabStore.set('pid', Ps.pid);
+
+function playerJoin(name, pw) {
+  if (typeof Peer === 'undefined') return;
+  Ps.name = name; Ps.pw = pw; Ps.joined = false;
+  $('#join-err').textContent = '';
+  showScreen('player'); showIn('.pscreen', 'p-connecting');
+  setMe(name, null);
+  try { Ps.peer && Ps.peer.destroy(); } catch {}
+  const peer = new Peer({ debug: 1 }); Ps.peer = peer;
+  let failed = false;
+  const fail = msg => {
+    if (failed) return; failed = true;
+    try { peer.destroy(); } catch {}
+    if (Ps.joined) { toast(msg, { label: 'Rejoin', fn: () => playerJoin(Ps.name, Ps.pw) }); return; }
+    showScreen('home'); $('#home-choose').hidden = true; $('#join-form').hidden = false; $('#join-err').textContent = msg;
+  };
+  peer.on('open', () => {
+    // json: PeerJS's default binary packer throws on numbers above 2^64 (e.g. 10^20)
+    const conn = peer.connect(roomId(pw), { reliable: true, serialization: 'json' }); Ps.conn = conn;
+    const timer = setTimeout(() => { if (!conn.open) fail('The game did not answer. Check the password, and that the host has opened the game.'); }, 15000);
+    conn.on('open', () => { clearTimeout(timer); conn.send({ t: 'join', name, pid: Ps.pid }); });
+    conn.on('data', playerData);
+    conn.on('close', () => { if (Ps.conn === conn) fail('Lost the connection to the game.'); });
+  });
+  peer.on('error', err => {
+    fail(err.type === 'peer-unavailable' ? 'No game found with that password. Check the spelling, and that the host has opened the game.'
+      : err.type === 'browser-incompatible' ? 'This browser does not support WebRTC. Try Chrome, Safari or Firefox.'
+      : `Could not connect (${err.type}). Check your internet and try again.`);
+  });
+}
+function setMe(name, color) {
+  const me = $('#p-me'); me.querySelector('.nm').textContent = name;
+  if (color) { me.style.setProperty('--pc', color); document.documentElement.style.setProperty('--me', color); }
+}
+function playerData(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'welcome') { Ps.joined = true; Ps.pid = d.pid; tabStore.set('pid', d.pid); Ps.name = d.name; setMe(d.name, d.color); $('#toast').hidden = true; return; }
+  if (d.t === 'reject') { Ps.conn = null; showScreen('home'); $('#home-choose').hidden = true; $('#join-form').hidden = false; $('#join-err').textContent = d.reason; return; }
+  if (d.t === 'view') renderPlayer(d);
+}
+function plistHtml(st, withScores) {
+  return st.map(s => `<li style="--pc:${s.color}"><span>${esc(s.name)}</span>${withScores ? `<span class="s">${s.score}</span>` : ''}</li>`).join('');
+}
+function renderPlayer(v) {
+  $('#p-score').textContent = `${v.score} pt${v.score === 1 ? '' : 's'}`;
+  if (v.phase === 'lobby') { showIn('.pscreen', 'p-wait'); $('#p-wait-list').innerHTML = plistHtml(v.standings, false); }
+  else if (v.phase === 'question') {
+    if (v.myGuess != null) { showIn('.pscreen', 'p-locked'); $('#p-locked-val').textContent = v.myGuessText; }
+    else {
+      const fresh = Ps.qi !== v.qi || $('#p-question').hidden;
+      Ps.qi = v.qi; Ps.kind = v.kind; Ps.unit = v.unit;
+      showIn('.pscreen', 'p-question');
+      $('#p-cat').textContent = v.cat; $('#p-qnum').textContent = `${v.qi + 1} / ${v.total}`;
+      $('#p-qtext').textContent = v.text;
+      $('#p-unit').textContent = v.kind === 'year' ? 'Answer with a year' : v.unit ? `Answer in ${v.unit}` : '';
+      if (fresh) { $('#p-guess').value = ''; $('#p-preview').textContent = ''; $('#p-lock').disabled = false; $('#p-guess').focus(); }
+    }
+  }
+  else if (v.phase === 'reveal') showIn('.pscreen', 'p-reveal');
+  else if (v.phase === 'result') {
+    showIn('.pscreen', 'p-result');
+    const t = $('#p-res-title');
+    t.textContent = v.youWon ? (v.winners.length > 1 ? 'Shared point!' : 'You got the point!') : v.winners.length ? `${v.winners.join(' & ')} got it` : 'No winner';
+    t.classList.toggle('win', v.youWon);
+    $('#p-res-sub').textContent = v.offBy || '';
+    $('#p-res-ans').textContent = v.answerText; $('#p-res-you').textContent = v.yourGuessText;
+    if (v.youWon) { Snow.burst('#f6c65b', 80); try { navigator.vibrate && navigator.vibrate([60, 40, 120]); } catch {} }
+  }
+  else if (v.phase === 'final') {
+    showIn('.pscreen', 'p-final');
+    const st = [...v.standings].sort((a, b) => b.score - a.score);
+    const top = st[0] ? st[0].score : 0;
+    $('#p-final-title').textContent = top > 0 && v.score === top ? 'You win Santa Claude 2026!' : 'Thanks for playing!';
+    $('#p-final-list').innerHTML = plistHtml(st, true);
+  }
+}
+$('#p-guess').addEventListener('input', () => {
+  const v = parseGuess($('#p-guess').value);
+  const q = { kind: Ps.kind, unit: Ps.unit };
+  $('#p-preview').textContent = $('#p-guess').value.trim() === '' ? '' : v == null ? 'That doesn’t look like a number yet' : `= ${fmtU(v, q)}${Math.abs(v) >= 1e9 && q.kind !== 'year' ? `  (${sci(v)})` : ''}`;
+});
+$('#p-question').onsubmit = e => {
+  e.preventDefault();
+  const v = parseGuess($('#p-guess').value);
+  if (v == null) { $('#p-preview').textContent = 'Type a number, like 1500, 2.5 million or 4.3e19'; return; }
+  if (!Ps.conn || !Ps.conn.open) { toast('Not connected to the game.', { label: 'Rejoin', fn: () => playerJoin(Ps.name, Ps.pw) }); return; }
+  try { Ps.conn.send({ t: 'guess', qi: Ps.qi, value: v }); } catch { toast('That guess could not be sent. Try again.'); return; }
+  $('#p-lock').disabled = true;
+  showIn('.pscreen', 'p-locked'); $('#p-locked-val').textContent = fmtU(v, { kind: Ps.kind, unit: Ps.unit });
+  $('#p-guess').blur();
+};
+</script>
+</body>
+</html>

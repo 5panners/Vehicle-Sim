@@ -23,9 +23,9 @@ export const BOT_SKILL_DEFAULTS = structuredClone(BOT_SKILLS);
 
 /** the tunable parameters, for the Bot AI tab */
 export const BOT_PARAMS = [
-  { key: 'grip', label: 'Pace', min: 0.5, max: 1.0, step: 0.01, fmt: (v) => `${Math.round(v * 100)}% of grip`, help: 'How much of the car\'s grip it uses through corners.' },
-  { key: 'brake', label: 'Braking', min: 0.5, max: 1.0, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%`, help: 'How hard (and so how late) it brakes.' },
-  { key: 'consistency', label: 'Inconsistency', min: 0, max: 0.08, step: 0.002, fmt: (v) => `±${(v * 100).toFixed(1)}%`, help: 'Random pace variation from corner to corner.' },
+  { key: 'grip', label: 'Pace', min: 0.3, max: 1.0, step: 0.01, fmt: (v) => `${Math.round(v * 100)}% of grip`, help: 'How much of the car\'s grip it uses through corners.' },
+  { key: 'brake', label: 'Braking', min: 0.3, max: 1.0, step: 0.01, fmt: (v) => `${Math.round(v * 100)}%`, help: 'How hard (and so how late) it brakes.' },
+  { key: 'consistency', label: 'Inconsistency', min: 0, max: 0.5, step: 0.005, fmt: (v) => `±${(v * 100).toFixed(1)}%`, help: 'Random pace variation from corner to corner.' },
   { key: 'mistakes', label: 'Mistake chance', min: 0, max: 0.3, step: 0.005, fmt: (v) => `${(v * 100).toFixed(1)}% per corner`, help: 'Late braking, missed apexes, sliding exits, over-braking.' },
   { key: 'severity', label: 'Mistake size', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%`, help: 'Small wobble at 0%, off the track at 100%.' },
   { key: 'react', label: 'Start reaction', min: 0.1, max: 0.8, step: 0.01, fmt: (v) => `${v.toFixed(2)} s`, help: 'Delay after the lights go out.' },
@@ -209,7 +209,7 @@ export class BotDriver {
     if (next < 0 || best > 220 || next === this._rolled) return;
     this._rolled = next;
     const sk = this.skill;
-    this.paceNoise = 1 + gauss() * (sk.consistency ?? 0);
+    this.paceNoise = Math.max(0.35, Math.min(1.25, 1 + gauss() * (sk.consistency ?? 0)));   // never so slow it stalls, never far past the grip limit
     if (Math.random() < (sk.mistakes ?? 0)) {
       const type = MISTAKE_TYPES[Math.floor(Math.random() * MISTAKE_TYPES.length)];
       this.mistake = { type, apex: next, sev: (sk.severity ?? 0.5) * (0.5 + Math.random() * 0.5), side: Math.random() < 0.5 ? -1 : 1, t: 0 };
