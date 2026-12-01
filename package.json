@@ -8,7 +8,6 @@
     "start": "node tools/serve.js 8080",
     "test:physics": "node tools/physics-test.js",
     "test:walls": "node tools/wall-test.js",
-    "test:assist": "node tools/assist-test.js",
     "lap": "node tools/lap-sim.js",
     "bump": "node tools/bump-build.mjs"
   }

@@ -231,8 +231,7 @@ export class BotDriver {
     if (_up.y < 0.3 || offLine > 25 || this.stuck > 3) { this.resets = (this.resets || 0) + 1; this.placeAt(idx + Math.round(8 / this.step)); return; }
 
     // traffic: the player's car close ahead on our line -> move over to pass, or back off if there's no room
-    // laneBias: a sideways offset from the racing line someone else asks for (Family Assist's lane picking); traffic still overrides it
-    let cap = Infinity; this.latTarget = this.laneBias || 0;
+    let cap = Infinity; this.latTarget = 0;
     // of the other cars, deal with the nearest one that's ahead of us or alongside
     let other = null, oi = 0, gap = Infinity;
     this._oIdx ??= new Map();

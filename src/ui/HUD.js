@@ -59,7 +59,6 @@ export class HUD {
         <tr><td>Telemetry</td><td>T · D-pad up</td></tr>
         <tr><td>Units / Mute / Slow-mo</td><td>U / M / P</td></tr>
         <tr><td>Track map / next map (reloads)</td><td>N / L</td></tr>
-        <tr><td>Helper Elf level (driving help; Shift = back)</td><td>Y</td></tr>
         <tr><td>Online: net stats</td><td>J</td></tr>
         <tr><td>Online: prediction − / +</td><td>, / .</td></tr>
         <tr><td>Online: buffer − / + / auto</td><td>- / = / 0</td></tr>
