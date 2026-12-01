@@ -4,6 +4,7 @@ import { MAX_OPPONENTS } from '../game/Race.js';
 import { MAX_SLOTS, SLOT_KINDS, NET_RATES } from '../net/Multiplayer.js';
 import { BROKERS } from '../net/Relay.js';
 import { FLOW_OPTIONS } from '../render/Graphics.js';
+import { HELPER_LEVELS } from '../game/FamilyAssist.js';
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -321,6 +322,11 @@ export class Menu {
         h('span', { class: 'desc' }, cfg.description || ''));
       grid.append(card);
     });
-    return h('div', {}, h('p', { class: 'hint' }, 'Pick a car. Opponents in a race drive the same car. Edit opens that car\'s settings (Tab does the same for the current car).'), grid);
+    // Sleigh Speedway: how much the Helper Elf drives for you (Y cycles it while driving)
+    const lvl = app.helperLevel ?? 0;
+    const helper = h('div', { class: 'helper' }, h('b', {}, 'Helper Elf'),
+      h('div', { class: 'levels' }, ...HELPER_LEVELS.map((L, i) => h('button', { class: 'tab' + (i === lvl ? ' active' : ''), title: L.blurb, onclick: () => { app.setHelperLevel(i, { quiet: true }); this.show('vehicle'); } }, L.name))),
+      h('span', { class: 'desc' }, HELPER_LEVELS[lvl].blurb + (app.world.track || !HELPER_LEVELS[lvl].steer ? '' : ' (needs a circuit map)') + '. Y changes it while driving.'));
+    return h('div', {}, helper, h('p', { class: 'hint' }, 'Pick a car. Opponents in a race drive the same car. Edit opens that car\'s settings (Tab does the same for the current car).'), grid);
   }
 }

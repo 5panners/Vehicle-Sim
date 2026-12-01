@@ -47,6 +47,7 @@ pass-through and stability.
 | Auto/manual gearbox | G | (pressing a shift button switches to manual) |
 | Units (mph default) / mute / slow-mo / help | U / M / P / H | — |
 | Track map on/off | N | — |
+| Helper Elf level (Family Assist: Frost · Holly · Jingle · Sparkle; Shift+Y goes back) | Y | — |
 | Quick practice vs one opponent / skill | O / K | — |
 | Next map (reloads) | L | — |
 

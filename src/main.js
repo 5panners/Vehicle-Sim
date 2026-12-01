@@ -6,6 +6,7 @@ import { LapTimer } from './game/LapTimer.js';
 import { BOT_SKILLS } from './game/BotDriver.js';
 import { StartLights } from './game/RaceStart.js';
 import { Race } from './game/Race.js';
+import { FamilyAssist, HELPER_LEVELS, loadHelperLevel, saveHelperLevel } from './game/FamilyAssist.js';
 import { Menu } from './ui/Menu.js';
 import { Vehicle } from './physics/Vehicle.js';
 import { Vec3 } from './physics/math.js';
@@ -96,6 +97,8 @@ class App {
     this.audio = new VehicleAudio();
     this.net = new Multiplayer(this);
     this.applySteeringMode();
+    this.helperLevel = loadHelperLevel();   // Sleigh Speedway Helper Elf level (Frost = no help, the default)
+    this.makeAssist();
 
     this.spawnNames = Object.keys(this.world.spawnPoints()).filter((k) => !k.startsWith('_'));
     this.spawnIndex = 0;
@@ -133,6 +136,20 @@ class App {
     this.vehicle.steerSensitivity = g.carSteerSensitivity?.[this.vehicle.config.name] ?? g.steerSensitivity;   // each car can keep its own value; the Controls slider is the default
   }
 
+  /** Family Assist for the player's kart (a circuit is needed: the help follows its racing line) */
+  makeAssist() {
+    this.assist = this.world.track ? new FamilyAssist(this.world, this.vehicle, this.helperLevel, { mapId: this.mapId }) : null;
+    this.applySteeringMode();
+  }
+
+  setHelperLevel(i, { quiet = false } = {}) {
+    this.helperLevel = (i + HELPER_LEVELS.length) % HELPER_LEVELS.length; saveHelperLevel(this.helperLevel);
+    if (this.assist) this.assist.setLevel(this.helperLevel); else this.makeAssist();
+    this.applySteeringMode();                              // Frost and Holly hand the steering back to the player's own mode
+    const L = HELPER_LEVELS[this.helperLevel];
+    if (!quiet) this.hud.showToast(this.world.track || !L.steer ? `Helper Elf: ${L.name} · ${L.blurb}` : `Helper Elf: ${L.name} (steering help needs a circuit map)`, 2200);
+  }
+
   get playerName() { try { return localStorage.getItem('vehicleSim.name') || 'Player'; } catch { return 'Player'; } }
   set playerName(n) { try { localStorage.setItem('vehicleSim.name', String(n).slice(0, 16)); } catch { /* ignore */ } }
 
@@ -148,7 +165,7 @@ class App {
     this.presetIndex = i; this.torqueScale = 1;
     const pos = this.vehicle.body.position.clone(), yaw = this.currentYaw();
     this.vehicle = new Vehicle(structuredClone(PRESETS[i]), this.world);
-    this.applySteeringMode();
+    this.makeAssist();
     this.carView.build(this.vehicle);
     this.placeCar(pos.x, pos.z, yaw);
     if (!quiet) this.hud.showToast(PRESETS[i].name);
@@ -217,6 +234,7 @@ class App {
     for (const dx of [-2, 0, 2]) for (const dz of [-2.5, 0, 2.5]) h = Math.max(h, this.world.heightAt(x + dx, z + dz));
     this.vehicle.reset(new Vec3(x, h + cfg.body.cgHeight + 0.25, z), yaw);
     this.lapTimer?.reset();
+    this.assist?.relocate();
     this.effects.last = [null, null, null, null];
     this.rig.snap = true;
   }
@@ -271,6 +289,7 @@ class App {
         const v = e.code === 'Digit0' ? 0 : Math.round(Math.max(0.025, Math.min(0.5, cur + (e.code === 'Equal' ? 0.025 : -0.025))) * 1000) / 1000;
         this.net.setTune('buffer', v); this.showNet = true; this.hud.showToast(v ? `Buffer ${Math.round(v * 1000)} ms` : 'Buffer auto', 900);
       }
+      else if (e.code === 'KeyY') this.setHelperLevel(this.helperLevel + (e.shiftKey ? -1 : 1));
       else if (e.code === 'KeyN') this.hud.showToast(this.hud.toggleMap() ? 'Track map on' : 'Track map off', 900);
       else if (e.code === 'KeyG') { this.vehicle.assists.autoGearbox = !this.vehicle.assists.autoGearbox; this.hud.showToast(this.vehicle.assists.autoGearbox ? 'Automatic gearbox' : 'Manual gearbox'); }
       else if (e.code === 'BracketRight') this.loadPreset((this.presetIndex + 1) % PRESETS.length);
@@ -330,19 +349,26 @@ class App {
       const hold = this.menu.isOpen;                                   // menu open online: brakes on, and the car stays in its gear (brake at a standstill would select reverse)
       const s = hold ? { steer: 0, throttle: 0, brake: 1, handbrake: 0, clutch: 0 } : inp.state;
       const held = this.lights.held;   // on the grid: handbrake on (opens the clutch, so you can rev), car pinned
-      v.setInput(held ? { steer: s.steer, throttle: s.throttle, brake: 0, handbrake: 1, clutch: 0, hold: false }
-        : { steer: s.steer, throttle: s.throttle, brake: s.brake, handbrake: s.handbrake, clutch: s.clutch, hold }); 
+      const human = held ? { steer: s.steer, throttle: s.throttle, brake: 0, handbrake: 1, clutch: 0, hold: false }
+        : { steer: s.steer, throttle: s.throttle, brake: s.brake, handbrake: s.handbrake, clutch: s.clutch, hold };
+      v.setInput(human);
+      // Family Assist blends the Helper Elf's driving into the player's input every physics step
+      const assist = this.assist?.active ? this.assist : null, wheelMode = this.input.data.global.steeringMode === 'wheel';
+      const others = assist && this.race ? this.race.others.filter((b) => !b.remote || b.seen).map((b) => b.vehicle) : [];
+      let rescued = false;
 
       this.acc += dt * (this.slowmo ? 0.25 : 1);
       let n = 0;
       const race = this.race;
       let bump = 0;
       while (this.acc >= DT && n < MAX_STEPS_PER_FRAME) {
+        if (assist && assist.step(DT, human, others, held, wheelMode) === 'rescue') rescued = true;
         v.step(DT);
         if (race) bump = Math.max(bump, race.step(DT));
         if (held) { v.body.velocity.x = 0; v.body.velocity.z = 0; v.body.angularVelocity.y = 0; }
         this.acc -= DT; n++;
       }
+      if (rescued) { this.hud.showToast('Rescue Reindeer! Back on the track', 1500); this.rig.snap = true; this.hud.drift.combo = 0; }
       // falling off the track (a canal, a canyon): a car in the water is slowed right down, then lifted back onto the road before the jump
       const map = this.world.map, wp = v.body.position;
       const water = map.waterLevel !== undefined && wp.y < map.waterLevel - 0.1 && Math.abs(wp.x - map.canalX) < 7;

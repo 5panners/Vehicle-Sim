@@ -282,3 +282,33 @@ PRESETS.push(deepMerge(PRESETS.find((p) => p.name === 'KZ Shifter Kart'), {
   brakes: { maxTorque: 330, bias: 0, handbrakeTorque: 330 },   // the Max class runs a single rear disc: no front brakes
   tires: { rear: { peakFrictionY: 1.72, peakSlipAngle: 5.0 } },
 }));
+
+// Sleigh Speedway (family Christmas racer): the Rotax chassis retuned to be forgiving. A soft, broad power band
+// on tall-ratio single-speed gearing (about 70 km/h flat out, so a TV screen stays readable), wide tyres whose grip
+// falls away gently past the limit, a little more rear grip than front (it pushes wide rather than spins),
+// a lower centre of mass, brakes on both axles and every assist on. The Family Assist layer
+// (src/game/FamilyAssist.js) adds the Helper Elf levels on top.
+PRESETS.push(deepMerge(PRESETS.find((p) => p.name === 'Rotax Max Senior Kart'), {
+  name: 'Elf Kart',
+  description: 'Sleigh Speedway family kart: about 70 km/h flat out, automatic, a differential so it pulls away even with the wheel turned, forgiving tyres that slide gently and recover, brakes front and rear, ABS, traction and stability control on. Pick a Helper Elf level (Y) for steering and speed help.',
+  color: 0x2e7d32, accent: 0xd32f2f,
+  body: { mass: 150, cgHeight: 0.21 },
+  // ~10 hp: a broad, flat band from low revs, so it pulls smoothly with no power step
+  engine: {
+    torqueCurve: [[2000, 6], [3500, 8.5], [5000, 9.5], [6500, 10], [8000, 10], [9500, 9.2], [10500, 7.5], [11000, 5]],
+    idleRPM: 2000, redlineRPM: 10500, limiterRPM: 11000, limiterCutTime: 0.05, inertia: 0.012, engineBrakingTorque: 3, throttleResponse: 10, cylinders: 1,
+  },
+  // overall ~8.4:1: about 70 km/h at the limiter; the clutch bites low so it creeps away gently
+  transmission: { gearRatios: [1.0], reverseRatio: -1.0, finalDrive: 8.4, clutchMaxTorque: 60, clutchEngageRPM: 3500, clutchFullRPM: 5500, autoShiftUpRPM: 11000, autoShiftDownRPM: 2500 },
+  // an open rear diff instead of a racing kart's solid axle: with the wheel turned, a solid axle scrubs so hard that
+  // this small engine can't pull away (2 km/h after 3 s at full lock; 20 km/h with the diff), and children start with
+  // the wheel turned
+  drivetrain: { rearDiff: { type: 'open', preload: 0, powerLock: 0, coastLock: 0 } },
+  brakes: { maxTorque: 360, bias: 0.4, handbrakeTorque: 200 },
+  tires: {
+    front: { peakFrictionY: 1.55, peakSlipAngle: 7.0, shapeY: { C: 1.2, E: 0.3 }, peakFrictionX: 1.5 },
+    rear: { peakFrictionY: 1.7, peakSlipAngle: 7.0, shapeY: { C: 1.2, E: 0.35 }, peakFrictionX: 1.5 },
+  },
+  steering: { maxAngle: 26, steerSpeed: 4.5, speedSensitivity: 0.9, countersteerAssist: 0.5 },
+  assists: { abs: true, tcs: true, stability: true, autoGearbox: true, autoClutch: true },
+}));
