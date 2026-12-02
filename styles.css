@@ -336,3 +336,29 @@ em.cold { color: var(--data); } em.hot { color: var(--bad); } em.ok { color: var
 .menu .card, .menu .btn, .menu .seg-btn, .menu select, .menu input, .menu summary { scroll-margin: 90px 16px 120px; }
 .padkey { display: none; margin-left: 8px; border-color: rgba(0, 0, 0, 0.4); color: var(--accent-ink); background: rgba(0, 0, 0, 0.12); }
 .has-pad .padkey { display: inline-block; }
+
+/* ---- one selection per page: each fits a screen, with the start bar always in reach */
+.menu { display: flex; flex-direction: column; }
+.menu > .tabbody { flex: 1; display: flex; flex-direction: column; }
+.race-form[class*="page-"] { display: flex; flex-direction: column; flex: 1; }
+.race-form[class*="page-"] > section { margin-bottom: 18px; }
+.race-form[class*="page-"] > .startbar { margin-top: auto; }
+.page-track .cards.tracks, .page-vehicle .cards.cars { gap: 16px; }
+.page-track .cards.tracks { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.page-vehicle .cards.cars { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.page-race .opts { margin-bottom: 8px; }
+.page-race .keys { margin: 22px 0 0; }
+.page-online { max-width: 860px; }
+@media (max-height: 940px) and (min-width: 900px) {
+  .menu .tabs { margin-bottom: 12px; }
+  .race-form[class*="page-"] > section { margin-bottom: 10px; }
+  .sec-head { margin-bottom: 8px; }
+  .startbar { padding-top: 8px; padding-bottom: 10px; }
+  .card .art { aspect-ratio: 16 / 5.8; }
+  .card h4 { font-size: 20px; }
+  .card .body { padding: 9px 12px 11px; gap: 4px; }
+  .page-track .cards.tracks { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .page-vehicle .cards.cars { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .card p { display: none; }
+  .page-vehicle .card p { display: none; }
+}

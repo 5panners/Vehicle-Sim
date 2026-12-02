@@ -29,7 +29,11 @@ const TRACK_INFO = {
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
 };
 
-const TABS = [['race', 'Create Race'], ['ai', 'Bot AI'], ['audio', 'Audio'], ['graphics', 'Graphics'], ['controls', 'Controls'], ['vehicle', 'Vehicle']];
+/** the pages that set up a race: each one a single selection, all sharing one start bar */
+const RACE_PAGES = ['track', 'vehicle', 'race', 'online'];
+const NEXT_PAGE = { track: ['vehicle', 'Car'], vehicle: ['race', 'Race'] };
+
+const TABS = [['track', 'Track'], ['vehicle', 'Car'], ['race', 'Race'], ['online', 'Online'], ['ai', 'Bot AI'], ['audio', 'Audio'], ['graphics', 'Graphics'], ['controls', 'Controls']];
 
 /** rough peak power from the torque curve (no boost), in hp */
 const peakHp = (cfg) => Math.round(Math.max(...cfg.engine.torqueCurve.map(([rpm, nm]) => (nm * rpm) / 9549)) * 1.341 * (1 + (cfg.engine.turbo?.maxBoost || 0)));
@@ -40,7 +44,7 @@ const peakHp = (cfg) => Math.round(Math.max(...cfg.engine.torqueCurve.map(([rpm,
  */
 export class Menu {
   constructor(app, root) {
-    this.app = app; this.root = root; this.isOpen = false; this.tab = 'race'; this.navPrev = {};
+    this.app = app; this.root = root; this.isOpen = false; this.tab = 'track'; this.navPrev = {};
     this.panel = h('div', { class: 'panel menu' });
     this.tabBar = h('div', { class: 'tabs' },
       h('div', { class: 'brand' }, h('span', { class: 'mark' }), h('span', {}, 'VEHICLE', h('b', {}, 'SIM'))),
@@ -65,8 +69,7 @@ export class Menu {
     for (const b of this.tabBar.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === tab);
     if (tab !== 'controls' && this.setup?.isOpen) { this.setup.onClose = null; this.setup.close(); this.setup.onClose = () => this.close(); }
     this.body.innerHTML = '';
-    if (tab === 'race') this.body.append(this._race());
-    else if (tab === 'vehicle') this.body.append(this._vehicle());
+    if (RACE_PAGES.includes(tab)) this.body.append(this._race(tab));
     else if (tab === 'ai') this.body.append(this._ai());
     else if (tab === 'audio') this.body.append(this._audio());
     else if (tab === 'graphics') this.body.append(this._graphics());
@@ -114,7 +117,7 @@ export class Menu {
       else move(dir, 0);
     }
     // Y: start the race from anywhere in Create Race (the Start button sits at the bottom of a long page)
-    if (edge(3) && this.tab === 'race') this.body.querySelector('.startbar .btn.primary')?.click();
+    if (edge(3) && RACE_PAGES.includes(this.tab)) this.body.querySelector('.startbar .btn.primary')?.click();
     if (edge(0) && el && focusables.includes(el)) el.click();
     if (edge(1) || edge(9)) this.close();
   }
@@ -154,10 +157,12 @@ export class Menu {
     return Array.from({ length: MAX_SLOTS }, (_, i) => (i === mine ? 'you' : i <= MAX_OPPONENTS ? 'bot' : 'empty'));
   }
 
-  _race() {
+  _race(page = 'race') {
     const app = this.app, net = app.net, s = { ...app.raceSettings, map: app.pickedMap && app.maps[app.pickedMap] ? app.pickedMap : app.mapId };   // the track you picked last (kept while you browse vehicles)
+    const hadSlots = Array.isArray(s.slots) && s.slots.length === MAX_SLOTS;
     s.slots = this._slots(s);
     const save = () => { const { map, ...rest } = s; app.raceSettings = rest; net.refreshLobby(); };
+    if (!hadSlots) { const { map, ...rest } = s; app.raceSettings = rest; }   // keep the random start slot, so the other pages show the same grid
     const select = (value, options, onchange, attrs = {}) => {
       const el = h('select', { onchange: (e) => onchange(e.target.value), ...attrs }, ...options.map(([v, label]) => h('option', { value: v }, label)));
       el.value = String(value); return el;
@@ -194,7 +199,7 @@ export class Menu {
         : `You against ${pl(bots, 'bot')}. Players who join online take a bot's place.`));
     };
     drawSlots();
-    net.onChange = () => { if (!this.isOpen || this.tab !== 'race') return; if (guest !== (net.active && !net.isHost) || online !== net.active) { this.show('race'); return; } if (guest) { this.show('race'); return; } drawSlots(); statusEl.textContent = net.status; buttons(); };
+    net.onChange = () => { if (!this.isOpen || this.tab !== page) return; if (guest !== (net.active && !net.isHost) || online !== net.active) { this.show(page); return; } if (guest) { this.show(page); return; } drawSlots(); statusEl.textContent = net.status; buttons(); };
 
     // ---- online: shared password through the relay
     const pw = h('input', { type: 'password', placeholder: 'Password', class: 'text', value: net.password || '' });
@@ -205,9 +210,9 @@ export class Menu {
       btnBox.innerHTML = '';
       if (!net.active) {
         btnBox.append(
-          h('button', { class: 'btn primary', onclick: () => { app.playerName = nameIn.value.trim() || 'Player'; save(); run(net.host(pw.value, s.slots).then(() => this.show('race'))); } }, 'Host match'),
-          h('button', { class: 'btn', onclick: () => { app.playerName = nameIn.value.trim() || 'Player'; run(net.join(pw.value).then(() => this.show('race'))); } }, 'Join match'));
-      } else btnBox.append(h('button', { class: 'btn', onclick: () => { net.leave(); this.show('race'); } }, 'Leave'));
+          h('button', { class: 'btn primary', onclick: () => { app.playerName = nameIn.value.trim() || 'Player'; save(); run(net.host(pw.value, s.slots).then(() => this.show(page))); } }, 'Host match'),
+          h('button', { class: 'btn', onclick: () => { app.playerName = nameIn.value.trim() || 'Player'; run(net.join(pw.value).then(() => this.show(page))); } }, 'Join match'));
+      } else btnBox.append(h('button', { class: 'btn', onclick: () => { net.leave(); this.show(page); } }, 'Leave'));
     };
     buttons();
 
@@ -234,33 +239,37 @@ export class Menu {
         h('span', {}, online ? `${(net.lobby?.slots ?? []).filter((x) => x.k === 'human').length} players` : `${bots} bot${bots === 1 ? '' : 's'} · ${BOT_SKILLS[s.skill]?.name ?? ''}`));
     };
     drawSummary();
-    const tracks = this._trackCards(trackNow, (id) => { s.map = id; app.pickedMap = id; drawSummary(); }, guest);
-    const cars = this._carCards({ compact: true, locked: guest, onPick: () => drawSummary() });
+    const tracks = page === 'track' ? this._trackCards(trackNow, (id) => { s.map = id; app.pickedMap = id; drawSummary(); }, guest) : null;
+    const cars = page === 'vehicle' ? this._carCards({ locked: guest, onPick: () => drawSummary() }) : null;
     const seg = (value, options, onchange) => {
       const box = h('div', { class: 'seg', role: 'group' });
       const draw = (v) => { box.innerHTML = ''; for (const [val, label] of options) box.append(h('button', { class: 'seg-btn' + (String(val) === String(v) ? ' on' : ''), ...lockIfGuest, onclick: () => { onchange(val); draw(val); drawSummary(); } }, label)); };
       draw(value); return box;
     };
-    const onlineBody = h('div', { class: 'online' },
-      h('p', { class: 'hint' }, 'Type the same password on both sides, then one presses Host match and the others Join match. Each player who joins takes a bot\'s place on the grid (or an empty slot), and the bot comes back if they leave. Runs through a free public relay: share the password only with the people you are racing.'),
-      h('div', { class: 'row' }, h('label', {}, 'Password'), pw, btnBox),
-      h('div', { class: 'row' }, h('label', {}, 'Status'), statusEl),
-      h('details', { class: 'sub' }, h('summary', {}, 'Connection settings'), ...this._netTune(select)));
-    const box = h('div', { class: 'race-form' },
-      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Track'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Pick a circuit; it loads when the race starts')), tracks),
-      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Car'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Every car on the grid drives the same model'),
-        guest ? null : h('button', { class: 'btn ghost', onclick: () => this.show('vehicle') }, 'All details')), cars),
-      h('section', { class: 'settings' },
-        h('div', { class: 'sec-head' }, h('h2', {}, 'Race')),
+    const pages = {
+      track: () => h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Choose a track'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'It loads when the race starts')), tracks),
+      vehicle: () => h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Choose a car'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Every car on the grid drives the same model. Tune opens its settings.')), cars),
+      race: () => h('section', { class: 'settings' },
+        h('div', { class: 'sec-head' }, h('h2', {}, 'Race settings')),
         h('div', { class: 'opts' },
           h('div', { class: 'opt' }, h('label', {}, 'Laps'), seg(lapsNow, [[0, 'Practice'], [1, '1'], [3, '3'], [5, '5'], [10, '10'], [20, '20']], (v) => { s.laps = +v; save(); })),
           h('div', { class: 'opt' }, h('label', {}, 'Bot skill'), seg(skillNow, BOT_SKILLS.map((k, i) => [i, k.name]), (v) => { s.skill = +v; save(); })),
           h('div', { class: 'opt' }, h('label', {}, 'Your name'), nameIn)),
-        h('h3', {}, 'Starting grid'), grid),
-      h('details', { class: 'section online-sec', ...(online ? { open: 'open' } : {}) }, h('summary', {}, h('h2', {}, 'Play online'), h('span', { class: 'hint' }, online ? net.status : 'Race friends with a shared password')), onlineBody),
-      h('p', { class: 'hint keys' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid. Controller: D-pad moves, A picks, Y starts the race, LB/RB change tab.'),
+        h('h3', {}, 'Starting grid'), grid,
+        h('p', { class: 'hint keys' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid.')),
+      online: () => h('section', { class: 'online' },
+        h('div', { class: 'sec-head' }, h('h2', {}, 'Play online'), h('span', { class: 'hint' }, 'Race friends with a shared password')),
+        h('p', { class: 'hint' }, 'Type the same password on both sides, then one presses Host match and the others Join match. Each player who joins takes a bot\'s place on the grid (or an empty slot), and the bot comes back if they leave. Runs through a free public relay: share the password only with the people you are racing.'),
+        h('div', { class: 'row' }, h('label', {}, 'Password'), pw, btnBox),
+        h('div', { class: 'row' }, h('label', {}, 'Status'), statusEl),
+        ...this._netTune(select)),
+    };
+    const next = NEXT_PAGE[page];
+    const box = h('div', { class: 'race-form page-' + page },
+      pages[page](),
       h('div', { class: 'startbar' }, summary,
-        app.race ? h('button', { class: 'btn', onclick: () => { app.endRace(); this.show('race'); } }, online && !host ? 'Leave race' : 'End current race') : null,
+        app.race ? h('button', { class: 'btn', onclick: () => { app.endRace(); this.show(page); } }, online && !host ? 'Leave race' : 'End current race') : null,
+        next ? h('button', { class: 'btn', onclick: () => this.show(next[0]) }, `Next: ${next[1]} →`) : null,
         startBtn));
     if (startBtn.classList?.contains('primary')) startBtn.append(h('kbd', { class: 'padkey' }, 'Y'));
     return box;
@@ -420,10 +429,4 @@ export class Menu {
         h('button', { class: 'btn ghost', onclick: () => { au.resetSettings(); this.show('audio'); } }, 'Reset')));
   }
 
-  // ---------------------------------------------------------------- Vehicle
-  _vehicle() {
-    return h('div', { class: 'race-form' },
-      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Vehicles'), h('span', { class: 'hint' }, 'Pick a car: it changes straight away. Opponents in a race drive the same car. Tune opens its settings (Tab does the same while driving).')),
-        this._carCards()));
-  }
 }
