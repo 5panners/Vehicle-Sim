@@ -297,13 +297,13 @@ em.cold { color: var(--data); } em.hot { color: var(--bad); } em.ok { color: var
 .drift .d-total { font-size: 12px; color: var(--dim); }
 
 /* track map: bottom centre, sized to clear the input bars and the dash */
-.minimap { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 260px; opacity: 0.7; pointer-events: none; }
+.minimap { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 300px; opacity: 0.92; pointer-events: none; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4)); }
 .minimap.off { display: none; }
 .minimap canvas { display: block; width: 100%; }
-@media (max-width: 1100px) { .minimap { width: 180px; } }
-@media (max-width: 900px) { .minimap { width: 140px; } }
+@media (max-width: 1100px) { .minimap { width: 230px; } }
+@media (max-width: 900px) { .minimap { width: 180px; } }
 /* too narrow for three things across the bottom: tuck it top-right, clear of the drift meter */
-@media (max-width: 760px) { .minimap { bottom: auto; left: auto; right: 16px; top: 70px; transform: none; width: 120px; } }
+@media (max-width: 760px) { .minimap { bottom: auto; left: auto; right: 16px; top: 70px; transform: none; width: 160px; } }
 
 /* lap timer and race position */
 .lap { margin-top: 6px; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }

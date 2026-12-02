@@ -80,9 +80,7 @@ export class HUD {
 
   // ---------------------------------------------------------------- track map
   /**
-   * 3/4-view minimap: a camera hovering behind and above the car looks down the road ahead, and the map turns with
-   * the car (heading-up). The track is projected every frame as a ribbon of quads, far ones first, over a faint
-   * ground grid; the height of the ground is real, so hills show. World north is shown by the compass in the corner.
+   * Flat minimap: the circuit around the car, turning with it (up is where you are heading) and zooming out with speed.
    * Game axes: the car faces +z, its left is +x, so (u = right, w = forward) = (-dx*fz + dz*fx, dx*fx + dz*fz).
    */
   buildMap(world, zones = {}) {
@@ -96,94 +94,81 @@ export class HUD {
   _updateMap(v, arrowColor = '#ffd54f') {
     if (!this.world || this.mapEl.classList.contains('off')) return;
     const cv = this.mapEl.firstChild, dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.round(this.mapEl.clientWidth), H = Math.round(W * 0.8);
+    const W = Math.round(this.mapEl.clientWidth), H = Math.round(W * 9 / 16);   // 16:9, wide and low so it never covers the car
     if (!W) return;
     if (this._mapW !== W || this._mapDpr !== dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px'; this._mapW = W; this._mapDpr = dpr; }
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    // frame
-    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 10); g.clip();
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, 'rgba(26,40,60,0.92)'); bg.addColorStop(1, 'rgba(8,12,18,0.92)');
+    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 12); g.clip();
+    const bg = g.createRadialGradient(W / 2, H * 0.7, 10, W / 2, H * 0.7, W * 0.7); bg.addColorStop(0, 'rgba(34, 44, 56, 0.94)'); bg.addColorStop(1, 'rgba(12, 16, 21, 0.94)');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-    // the car and the camera behind it
+    // a flat map, turning with the car (up is where you are going), the car low in the frame so more of the road ahead shows.
+    // The zoom follows your speed: close in when slow, wider when fast, so the next corner is always on the map.
     const p = v.body.position, f = v.body.localDir({ x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 0 }), fx = f.x, fz = f.z;
-    const k = 3.8, camH = 110 * k, camB = 46 * k, th = (50 * Math.PI) / 180, sinT = Math.sin(th), cosT = Math.cos(th);
-    const F = (W / 2) / Math.tan((30 * Math.PI) / 180), cx = W / 2, cy = H * 0.34;
-    // returns [sx, sy, zv] or null when the point is behind the camera
-    const proj = (x, y, z) => {
-      const dx = x - p.x, dz = z - p.z, u = -dx * fz + dz * fx, w = dx * fx + dz * fz, yy = (y - p.y) * 1.3;
-      const vy = yy - camH, vz = w + camB;                          // camera at (0, camH, -camB), looking forward and down
-      const zv = -vy * sinT + vz * cosT, yv = vy * cosT + vz * sinT;
-      if (zv < 12) return null;
-      return [cx + (u / zv) * F, cy - (yv / zv) * F, zv];
-    };
-    const horizon = 260 * k, ZF = 520 * k;
+    const speed = Math.hypot(v.body.velocity.x, v.body.velocity.z), want = 140 + Math.min(1, speed / 70) * 110;     // metres from the car to the side edge of the map
+    this._mapR = this._mapR ? this._mapR + (want - this._mapR) * 0.08 : want;
+    const R = this._mapR, k = (W / 2) / R, cx = W / 2, cy = H * 0.7;
+    const X = (x, z) => cx + (-(x - p.x) * fz + (z - p.z) * fx) * k, Y = (x, z) => cy - ((x - p.x) * fx + (z - p.z) * fz) * k;
 
-    // faint ground grid, fixed to the world so it turns with the map
-    g.lineWidth = 1; g.strokeStyle = 'rgba(120,160,200,0.13)';
-    const G = 60, gx0 = Math.floor((p.x - 330 * k) / G) * G, gz0 = Math.floor((p.z - 330 * k) / G) * G;
-    g.beginPath();
-    for (let i = 0; i <= (660 * k) / G + 1; i++) {
-      const xx = gx0 + i * G, zz = gz0 + i * G;
-      let a = proj(xx, p.y, gz0), b = proj(xx, p.y, gz0 + 660 * k + G);
-      if (a && b) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
-      a = proj(gx0, p.y, zz); b = proj(gx0 + 660 * k + G, p.y, zz);
-      if (a && b) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
-    }
+    // faint ground grid every 50 m, fixed to the world so the map seems to turn under you
+    g.lineWidth = 1; g.strokeStyle = 'rgba(140, 170, 200, 0.09)'; g.beginPath();
+    const G = 50, reach = R * 1.7, gx0 = Math.floor((p.x - reach) / G) * G, gz0 = Math.floor((p.z - reach) / G) * G;
+    for (let a = gx0; a <= p.x + reach; a += G) { g.moveTo(X(a, gz0), Y(a, gz0)); g.lineTo(X(a, p.z + reach), Y(a, p.z + reach)); }
+    for (let c = gz0; c <= p.z + reach; c += G) { g.moveTo(X(gx0, c), Y(gx0, c)); g.lineTo(X(p.x + reach, c), Y(p.x + reach, c)); }
     g.stroke();
 
     // test-area rectangles (the proving ground)
     for (const r of Object.values(this.mapZones || {})) {
-      const c = [proj(r.x0, p.y, r.z0), proj(r.x1, p.y, r.z0), proj(r.x1, p.y, r.z1), proj(r.x0, p.y, r.z1)];
-      if (c.some((q) => !q)) continue;
-      g.fillStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); c.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); g.moveTo(X(r.x0, r.z0), Y(r.x0, r.z0)); g.lineTo(X(r.x1, r.z0), Y(r.x1, r.z0)); g.lineTo(X(r.x1, r.z1), Y(r.x1, r.z1)); g.lineTo(X(r.x0, r.z1), Y(r.x0, r.z1)); g.closePath(); g.fill();
     }
 
-    // the track: a ribbon of quads, far ones first
-    const P = this.mapPts, n = P.length, segs = [];
-    for (let i = 0; i < n; i++) {
-      const a = P[i], b = P[(i + 1) % n];
-      const dx = a.x - p.x, dz = a.z - p.z;
-      if (dx * dx + dz * dz > horizon * horizon) continue;
-      const q = [proj(a.x + a.rx * a.hw, a.y, a.z + a.rz * a.hw), proj(b.x + b.rx * b.hw, b.y, b.z + b.rz * b.hw), proj(b.x - b.rx * b.hw, b.y, b.z - b.rz * b.hw), proj(a.x - a.rx * a.hw, a.y, a.z - a.rz * a.hw)];
-      if (q.some((c) => !c)) continue;
-      segs.push({ q, d: (q[0][2] + q[2][2]) / 2, first: i === 0 });
+    // the track: pieces of the centreline within reach, drawn from the lowest up (so a bridge crosses over the road below it)
+    const P = this.mapPts, n = P.length, lim = (R * 2.3) ** 2, chunks = [];
+    let run = [];
+    const flush = () => { if (run.length > 1) chunks.push({ pts: run, y: run.reduce((a, q) => a + q.y, 0) / run.length }); run = []; };
+    for (let i = 0; i <= n; i++) {
+      const q = P[i % n], dx = q.x - p.x, dz = q.z - p.z;
+      if (dx * dx + dz * dz > lim) { flush(); continue; }
+      run.push(q);
+      if (run.length >= 9) { const last = run[run.length - 1]; flush(); run.push(last); }
     }
-    segs.sort((s1, s2) => s2.d - s1.d);
-    g.lineJoin = 'round';
-    for (const s of segs) {
-      const fade = Math.max(0.12, 1 - s.d / ZF);
-      g.globalAlpha = fade;
-      g.beginPath(); s.q.forEach((c, i) => (i ? g.lineTo(c[0], c[1]) : g.moveTo(c[0], c[1]))); g.closePath();
-      g.fillStyle = g.strokeStyle = s.first ? '#ffffff' : '#c9d1d9'; g.lineWidth = 1; g.fill(); g.stroke();
+    flush();
+    // three layers by height (below you, level with you, above you) so a bridge crosses over the road under it; inside a layer every
+    // outline goes down first and then every fill, so the pieces of one road join without seams
+    const layerOf = (c) => (c.y > p.y + 5 ? 2 : c.y < p.y - 5 ? 0 : 1);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const trace = (pts) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(X(q.x, q.z), Y(q.x, q.z)) : g.moveTo(X(q.x, q.z), Y(q.x, q.z)))); };
+    for (let layer = 0; layer < 3; layer++) {
+      const L = chunks.filter((c) => layerOf(c) === layer); if (!L.length) continue;
+      const tone = layer === 1 ? [226, 232, 238] : layer === 0 ? [188, 196, 205] : [250, 252, 255];
+      for (const c of L) { trace(c.pts); g.strokeStyle = 'rgba(8, 11, 15, 0.92)'; g.lineWidth = Math.max(4, c.pts[0].hw * 2 * k) + 3.5; g.stroke(); }
+      for (const c of L) { trace(c.pts); g.strokeStyle = `rgb(${tone[0]}, ${tone[1]}, ${tone[2]})`; g.lineWidth = Math.max(4, c.pts[0].hw * 2 * k); g.stroke(); }
     }
-    g.globalAlpha = 1;
+    // the start / finish line
+    { const q = P[0], x1 = X(q.x + q.rx * q.hw, q.z + q.rz * q.hw), y1 = Y(q.x + q.rx * q.hw, q.z + q.rz * q.hw), x2 = X(q.x - q.rx * q.hw, q.z - q.rz * q.hw), y2 = Y(q.x - q.rx * q.hw, q.z - q.rz * q.hw);
+      g.strokeStyle = '#0b0e12'; g.lineWidth = Math.max(3, 2.2 * k * 2); g.lineCap = 'butt'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = '#ffffff'; g.setLineDash([3, 3]); g.lineWidth = Math.max(2, 1.6 * k * 2); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); g.lineCap = 'round'; }
 
-    // other cars (opponents and remote players): coloured pins standing on the road
+    // other cars (opponents and remote players): a dot in their colour
     for (const o of this.mapOthers || []) {
-      const base = proj(o.x, p.y + (o.y ?? 0), o.z), top = proj(o.x, p.y + (o.y ?? 0) + 7, o.z);
-      if (!base || !top) continue;
-      g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(base[0], base[1]); g.lineTo(top[0], top[1]); g.stroke();
-      g.beginPath(); g.arc(top[0], top[1], 4.2, 0, Math.PI * 2); g.fillStyle = o.color; g.fill(); g.lineWidth = 1.2; g.strokeStyle = '#000'; g.stroke();
+      const x = X(o.x, o.z), y = Y(o.x, o.z);
+      if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
+      g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fillStyle = o.color; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#000'; g.stroke();
     }
 
-    // your car: an arrow lying on the road, always pointing up the screen
-    const ar = [proj(p.x + fx * 9, p.y, p.z + fz * 9), proj(p.x - fx * 5 - fz * 5.5, p.y, p.z - fz * 5 + fx * 5.5), proj(p.x - fx * 2, p.y, p.z - fz * 2), proj(p.x - fx * 5 + fz * 5.5, p.y, p.z - fz * 5 - fx * 5.5)];
-    if (ar.every(Boolean)) {
-      g.beginPath(); ar.forEach((c, i) => (i ? g.lineTo(c[0], c[1]) : g.moveTo(c[0], c[1]))); g.closePath();
-      g.fillStyle = arrowColor; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#000'; g.stroke();
-    }
+    // the car you are watching: an arrow in its colour, always pointing up the screen
+    g.save(); g.translate(cx, cy); g.beginPath(); g.moveTo(0, -9); g.lineTo(6.5, 7); g.lineTo(0, 3.2); g.lineTo(-6.5, 7); g.closePath();
+    g.fillStyle = arrowColor; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#000'; g.stroke(); g.restore();
 
-    // compass: where world north is, relative to the car
-    const nu = -fz * 0 + (fx * 0 + 0), nUp = (0 * fx + 1 * fz), nRight = (-0 * fz + 1 * fx);   // north = world +z: right = fx*1, forward = fz*1
-    const R = 15, ccx = W - 22, ccy = 22;
-    g.beginPath(); g.arc(ccx, ccy, R, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 1; g.stroke();
+    // compass: where world north (+z) is, relative to the car
+    const R2 = 15, ccx = W - 24, ccy = 24;
+    g.beginPath(); g.arc(ccx, ccy, R2, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.4)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 1; g.stroke();
     g.fillStyle = '#ff6b6b'; g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('N', ccx + nRight * (R - 6), ccy - nUp * (R - 6));
+    g.fillText('N', ccx + fx * (R2 - 6), ccy - fz * (R2 - 6));
     g.restore();
-    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; g.beginPath(); g.roundRect(0.5, 0.5, W - 1, H - 1, 10); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1; g.beginPath(); g.roundRect(0.5, 0.5, W - 1, H - 1, 12); g.stroke();
   }
 
   toggleMap() { this.mapEl.classList.toggle('off'); return !this.mapEl.classList.contains('off'); }
