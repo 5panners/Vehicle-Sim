@@ -419,6 +419,7 @@ export class Menu {
       slider('Impacts & scrapes', 'impacts', 'Wall and car hits, landings, scraping barriers'),
       slider('Wind', 'wind', 'Wind noise at speed (your car only)'),
       slider('Opponents', 'opponents', 'How loud the other cars are overall'),
+      slider('Commentator', 'commentary', 'The voice that shouts "Go! Go! Go!" when the lights go out (0 turns it off)'),
       check('3D positioning', 'spatial', 'Opponents get quieter with distance and move across the stereo image'),
       check('Doppler effect', 'doppler', 'Pitch shift as cars pass (needs 3D positioning)'),
       check('Mute everything', 'muted', 'Same as the M key'),
@@ -426,6 +427,7 @@ export class Menu {
         h('button', { class: 'btn', onclick: () => au.preview('engine') }, 'Engine'),
         h('button', { class: 'btn', onclick: () => au.preview('squeal') }, 'Tyre squeal'),
         h('button', { class: 'btn', onclick: () => au.preview('impact') }, 'Impact'),
+        h('button', { class: 'btn', onclick: () => au.say('Go! Go! Go!', { rate: 1.25, pitch: 1.12 }) }, 'Commentator'),
         h('button', { class: 'btn ghost', onclick: () => { au.resetSettings(); this.show('audio'); } }, 'Reset')));
   }
 

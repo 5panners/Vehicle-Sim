@@ -352,7 +352,7 @@ class App {
         if (this._swim > (water ? 1.6 : 1.0)) { this._swim = 0; const sp = map.splashSpawn(this.world); this.placeCar(sp.x, sp.z, sp.yaw); this.hud.showToast(map.fellMessage || 'Splash! Back on the road', 1600); }
       } else this._swim = 0;
       const lev = this.lights.update(dt * (this.slowmo ? 0.25 : 1));
-      if (lev === 'out') this.hud.showToast('Lights out — go!', 1200);
+      if (lev === 'out') { this.hud.showToast('Lights out — go!', 1200); this.audio.say('Go! Go! Go!', { rate: 1.25, pitch: 1.12 }); }
       this.worldView.setStartLights(this.lights.lit);
       this.hud.setStartLights(this.lights.lit, this.lights.phase === 'lights' || (this.lights.phase === 'go' && this.lights.t < 1));
       // sound follows the camera: the car you watch is heard up close, every other car (yours too) from where it is

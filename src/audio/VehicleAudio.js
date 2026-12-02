@@ -6,7 +6,7 @@
 // shifts with the closing speed (Doppler).
 
 export const AUDIO_DEFAULTS = {
-  master: 0.5, engine: 1, tyres: 1, impacts: 1, wind: 1, opponents: 1,
+  master: 0.5, engine: 1, tyres: 1, impacts: 1, wind: 1, opponents: 1, commentary: 1,
   spatial: true, doppler: true, muted: false,
 };
 const KEY = 'vehicleSim.audio';
@@ -42,6 +42,19 @@ export class VehicleAudio {
     if (!this.ctx) return;
     const s = this.settings, t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.muted ? 0 : s.master, t, 0.03);
+  }
+  /** the race commentator: a voice from the browser's own speech synthesis (no sound files), at the commentary level */
+  say(text, { rate = 1.12, pitch = 1.05 } = {}) {
+    const vol = this.settings.muted ? 0 : Math.min(1, this.settings.commentary * Math.min(1, this.settings.master * 1.6));
+    if (!vol || typeof speechSynthesis === 'undefined') return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = rate; u.pitch = pitch; u.volume = vol;
+      const voices = speechSynthesis.getVoices(), pick = voices.find((v) => /^en[-_]GB/i.test(v.lang) && /male|daniel|oliver|arthur/i.test(v.name)) || voices.find((v) => /^en[-_]GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+      if (pick) { u.voice = pick; u.lang = pick.lang; }
+      speechSynthesis.speak(u);
+    } catch { /* speech not available */ }
   }
   toggleMute() { this.set('muted', !this.settings.muted); return this.settings.muted; }
   /** the game is paused (menu open): the cars fall silent, previews still play */
