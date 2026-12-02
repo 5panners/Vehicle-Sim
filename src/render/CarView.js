@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // glTF car models, loaded once per URL and cloned per build
 const modelLoads = new Map(), modelsReady = new Map();
-function loadModel(url) {
+export function loadModel(url) {
   if (!modelLoads.has(url)) {
     modelLoads.set(url, new GLTFLoader().loadAsync(url).then((g) => { modelsReady.set(url, g.scene); return g.scene; }));
   }
@@ -174,6 +174,8 @@ export class CarView {
     root.updateMatrixWorld(true);
     const byName = new Map();
     root.traverse((o) => { if (!byName.has(o.name)) byName.set(o.name, o); }); // first (outermost) node wins
+    const hide = vehicle.config.model.hide;                                         // parts of the model left out (e.g. lettering)
+    if (hide) root.traverse((o) => { if (hide.some((h) => o.name.startsWith(h))) o.visible = false; });
     const wheels = vehicle.wheels.map((w) => byName.get(`${prefix}Wheel_${w.name}`));
     if (wheels.some((n) => !n)) { console.warn(`Car model is missing ${prefix}Wheel_* nodes; keeping the procedural body.`); return; }
     const calipers = vehicle.wheels.map((w) => byName.get(`${prefix}Caliper_${w.name}`));

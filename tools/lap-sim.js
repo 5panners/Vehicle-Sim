@@ -8,7 +8,7 @@ import { Vec3 } from '../src/physics/math.js';
 import { PRESETS } from '../src/vehicles/presets.js';
 import { LapTimer } from '../src/game/LapTimer.js';
 
-const mapId = process.argv[2] || 'brands', carName = process.argv[3] || 'GT3';
+const mapId = process.argv[2] || 'bramley', carName = process.argv[3] || 'Vantor GT';
 const world = new World(MAPS[mapId]);
 const T = world.track, M = T.length, DT = 1 / 600, G = 9.81;
 const cfg = PRESETS.find((p) => p.name === carName);

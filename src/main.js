@@ -23,7 +23,7 @@ import { VehicleAudio } from './audio/VehicleAudio.js';
 import { Multiplayer } from './net/Multiplayer.js';
 import { Graphics } from './render/Graphics.js';
 
-const DEFAULT_CAR = 'GT3';
+const DEFAULT_CAR = 'Vantor GT';
 const PHYSICS_HZ = 600;          // fixed physics rate; 600 Hz keeps stiff tyres/suspension stable
 const DT = 1 / PHYSICS_HZ;
 const MAX_STEPS_PER_FRAME = 60;

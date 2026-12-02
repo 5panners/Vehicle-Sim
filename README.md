@@ -79,29 +79,30 @@ Switch with **L**, or the **Map** dropdown in the Tab panel (the page reloads wi
 | Map | What it is |
 |---|---|
 | `test` | The proving ground: start pad, skidpad, surface strips, jump park, circuit and walled section (below). |
-| `brands` | **Brands Hatch GP** (3.908 km, clockwise). See below. |
-| `spa` | **Spa-Francorchamps** (7.004 km, clockwise): Eau Rouge and Raidillon, the Kemmel straight, Pouhon and Blanchimont in the Ardennes forest. See below. |
+| `bramley` | **Bramley Heath GP** (3.908 km, clockwise). See below. |
+| `ardenne` | **Ardenne Ring** (7.004 km, clockwise): Eau Vive and La Montée, the Kervel straight, Pouleau and Blancmont in the forested uplands forest. See below. |
 | `kart` | **Apex Ring** (723 m, clockwise): a compact karting circuit with a 150 m start straight, a hairpin, an S-bend and a technical infield. See below. |
 | `city` | **Harbour Street** (1.64 km, clockwise): an urban karting circuit with a start grid and pits, about 3 m of elevation change, soft rollers and a speed hump, a stone arch bridge over a canal and a jump across the canal. Open it with `?map=city`. |
-| `amalfi` | **Costiera Amalfitana** (2.8 km, clockwise): a figure-of-eight kart circuit on the Amalfi Coast: a stone viaduct crossing over the lap, a headland tunnel, 28 m of elevation change, hairpins, pastel villages, a domed church, sea with boats and a pier. Open it with `?map=amalfi`. |
-| `sandown` | **Sandown Park** (900 m, clockwise): the Grand Prix layout of the kart circuit inside Sandown Park racecourse in Surrey, traced from an overhead photo: two straights, eight corners (a long double-apex right, tight hairpins through the infield), racecourse turf and white rails either side, the grandstand across the course, the paddock and clubhouse at the west end, floodlights. Open it with `?map=sandown`. |
+| `serena` | **Costa Serena** (2.8 km, clockwise): a figure-of-eight kart circuit on the Serena coast: a stone viaduct crossing over the lap, a headland tunnel, 28 m of elevation change, hairpins, pastel villages, a domed church, sea with boats and a pier. Open it with `?map=serena`. |
+| `stanmore` | **Stanmore Park** (900 m, clockwise): the Grand Prix layout of the kart circuit inside Stanmore Park racecourse, traced from an overhead photo: two straights, eight corners (a long double-apex right, tight hairpins through the infield), racecourse turf and white rails either side, the grandstand across the course, the paddock and clubhouse at the west end, floodlights. Open it with `?map=stanmore`. |
+| `vallmar` | **Circuit de Vallmar** (4.657 km, clockwise): the Grand Prix layout since 2023 (no final chicane), built from open map data: the OpenStreetMap raceway, pit lane, grandstands, buildings, gravel traps, woods, roads and car parks, the measured lap profile (124-150 m) and EU-DEM ground heights. Painted green, blue and red run-off, catch-fenced walls with sponsor boards, the hospitality bridge before Turn 10, the covered main grandstand. Rebuild with `python3 tools/barcelona/build.py`. Open it with `?map=vallmar`. |
 
-### Spa-Francorchamps
+### Ardenne Ring
 
-The full 7.004 km Grand Prix circuit in the Ardennes: 102 m of elevation change (364 m at Stavelot to 466 m at Les Combes), gradients up to 18% at Raidillon and 15,000 trees.
+The full 7.004 km Grand Prix circuit in the forested uplands: 102 m of elevation change (364 m at Stavenne to 466 m at Les Crêtes), gradients up to 18% at La Montée and 15,000 trees.
 
-**Corners (lap distance from the start line):** La Source 420 m · Eau Rouge 1044 · Raidillon 1190 · the Kemmel straight (1.1 km) · Les Combes 2431 · Malmedy 2653 · Rivage 3139 · Pouhon 4100 (the double left) · Fagnes 4700 · Campus 5059 · Stavelot 5276 · Paul Frère 5450 · Blanchimont 6090 · the Bus Stop chicane 6866. The start line is on the pit straight, about 420 m before La Source.
+**Corners (lap distance from the start line):** La Fontaine 420 m · Eau Vive 1044 · La Montée 1190 · the Kervel straight (1.1 km) · Les Crêtes 2431 · Malvaux 2653 · Rivière 3139 · Pouleau 4100 (the double left) · Fanges 4700 · Le Préau 5059 · Stavenne 5276 · Les Frênes 5450 · Blancmont 6090 · the Dernière Chicane chicane 6866. The start line is on the pit straight, about 420 m before La Fontaine.
 
-**How it was built.** The layout diagram you gave me is not drawn to scale (it squeezes the Kemmel straight to a fraction of its length), so it can't be used for the geometry. The geometry is the **real GPS route** from the Strava map screenshot instead:
+**How it was built.** The layout diagram you gave me is not drawn to scale (it squeezes the Kervel straight to a fraction of its length), so it can't be used for the geometry. The geometry is the **real GPS route** from the Strava map screenshot instead:
 - `tools/trace-gps-route.py` picks the route out of the map by colour (a dark casing around a coloured core), walks it, and takes the pixel scale from the map's own 1 km markers (about 3.2 m per pixel). The map is north-up, so no rotation was needed.
-- The route is cropped off the bottom of that screenshot where it passes Les Combes, Malmedy and the Rivage hairpin, so about 430 m (6% of the lap) is a bridged curve. `tools/build-spa-track.py` joins the two ends with a smooth curve leaving and rejoining along the route's own headings, sized so the closed lap is exactly 7,004 m. It is a right-hand U with a 13–14 m hairpin, as Rivage is, but its exact shape is an approximation.
-- Elevation is digitised from the elevation profile (`spa-elevation.js`), stretched from the Strava segment's 6.9 km to the lap; Eau Rouge is the dip to 390 m at 1 km.
+- The route is cropped off the bottom of that screenshot where it passes Les Crêtes, Malvaux and the Rivière hairpin, so about 430 m (6% of the lap) is a bridged curve. `tools/build-spa-track.py` joins the two ends with a smooth curve leaving and rejoining along the route's own headings, sized so the closed lap is exactly 7,004 m. It is a right-hand U with a 13–14 m hairpin, as Rivière is, but its exact shape is an approximation.
+- Elevation is digitised from the elevation profile (`spa-elevation.js`), stretched from the Strava segment's 6.9 km to the lap; Eau Vive is the dip to 390 m at 1 km.
 - The woodland and open pasture come from the map's colours (`tools/extract-basemap-forest.py`).
-- The layout diagram was used to check the corner order (La Source, Eau Rouge, Raidillon, Les Combes, Malmedy, Rivage, Pouhon, Fagnes, Stavelot, Paul Frère, Blanchimont, the Bus Stop).
+- The layout diagram was used to check the corner order (La Fontaine, Eau Vive, La Montée, Les Crêtes, Malvaux, Rivière, Pouleau, Fanges, Stavenne, Les Frênes, Blancmont, the Dernière Chicane).
 
-**Scenery** (`src/render/scenery/spa.js`): the painted run-off at Eau Rouge and Raidillon (red and yellow lanes on the outside of the compression, teal opposite, as in the photos), the pit lane with its two-storey garages, glazed pit building and control tower, a covered main grandstand opposite the pits and another above Raidillon, scaffold stands at La Source and Les Combes, the Bus Stop stand, boards, marshal posts, brake boards, floodlights, farmhouses on the pastures and the forest (spruce and pine with beech, with a cheap stand-in model for distant trees).
+**Scenery** (`src/render/scenery/spa.js`): the painted run-off at Eau Vive and La Montée (red and yellow lanes on the outside of the compression, teal opposite, as in the photos), the pit lane with its two-storey garages, glazed pit building and control tower, a covered main grandstand opposite the pits and another above La Montée, scaffold stands at La Fontaine and Les Crêtes, the Dernière Chicane stand, boards, marshal posts, brake boards, floodlights, farmhouses on the pastures and the forest (spruce and pine with beech, with a cheap stand-in model for distant trees).
 
-Honest limits: positions are good to roughly ±10 m (the route is a rider's GPS track and the map is about 3 m per pixel); the Les Combes–Rivage stretch is bridged, not traced; the start line is placed at the flag on the map, which may be a little off the official line; kerb, run-off and barrier layout follow the circuit's character rather than a survey; and this is a big world (2.4 km square, about 145 MB for the physics grid), so it takes a couple of seconds longer to load.
+Honest limits: positions are good to roughly ±10 m (the route is a rider's GPS track and the map is about 3 m per pixel); the Les Crêtes–Rivière stretch is bridged, not traced; the start line is placed at the flag on the map, which may be a little off the official line; kerb, run-off and barrier layout follow the circuit's character rather than a survey; and this is a big world (2.4 km square, about 145 MB for the physics grid), so it takes a couple of seconds longer to load.
 
 
 ### Apex Ring (kart)
@@ -110,49 +111,49 @@ Honest limits: positions are good to roughly ±10 m (the route is a rider's GPS 
 
 A 723 m karting circuit, 8 m wide (10 m on the pit straight), with eight numbered corners, tyre walls on both sides, kerbs on the inside of each corner, a pit lane with kart garages, a race-control tower, a covered stand, paddock tents and a tree belt. It undulates by about 3 m. It was designed first as an image (`tools/design-kart-circuit.py` draws the sheet from a list of centreline points) and the same script exports the centreline to `src/world/maps/kart-track.js`; the map is `src/world/maps/kart.js` and the surroundings `src/render/scenery/kart.js`. The AI is calibrated for it like the other circuits.
 
-### Brands Hatch GP
+### Bramley Heath GP
 
 ![Pit straight](docs/screenshots/brands-pit-straight.jpg)
 
 - **Geometry:**
   - The centreline was extracted from a scaled layout diagram by `tools/extract-track.py` and validated: the diagram's Indy loop measures 1,947 m against the real 1,929 m.
   - It's rotated to true north using satellite imagery.
-  - Curvature-adaptive smoothing irons the image-trace wobble out of the straights while keeping the corners (Druids ~29 m radius, Paddock ~63 m, Stirling's ~40 m).
-  - Brabham Straight is "faired": the diagram's direction arrow put a false S-bend in it, so that stretch is replaced by the smoothest curve that joins Clark Curve and Paddock Hill (one gentle right-hand arc, as on the real circuit). Cooper Straight runs 74–90 m behind it.
+  - Curvature-adaptive smoothing irons the image-trace wobble out of the straights while keeping the corners (Oakhill ~29 m radius, Paddock ~63 m, Starling's ~40 m).
+  - Brabourne Straight is "faired": the diagram's direction arrow put a false S-bend in it, so that stretch is replaced by the smoothest curve that joins Clarion Curve and Paddock Drop (one gentle right-hand arc, as on the real circuit). Cooperage Straight runs 74–90 m behind it.
 - **Elevation (measured):**
-  - The Indy sections (start line to Surtees, and Clark Curve to the line) use the "Raw Elevation" chart, digitised directly from the image: 176.7–195.3 m ASL.
-  - The steepest grade is Paddock Hill at ~12%.
-  - The GP-only loop (Pilgrim's Drop round to Clearways) isn't in the chart. It's shaped from the circuit's character inside the measured 19 m envelope, with matching values at both junctions.
-  - The data is in `src/world/maps/brands-hatch-elevation.js`. Camber is estimated, including off-camber Stirling's, and its direction is fixed per corner.
-  - The pit lane, garage apron and garages sit on a flat shelf that follows the straight's gradient. Beyond the paddock road the ground falls ~12 m to Cooper Straight, as the measured profile requires.
+  - The Indy sections (start line to Summit, and Clarion Curve to the line) use the "Raw Elevation" chart, digitised directly from the image: 176.7–195.3 m ASL.
+  - The steepest grade is Paddock Drop at ~12%.
+  - The GP-only loop (Wayfarer's Drop round to Longsweep) isn't in the chart. It's shaped from the circuit's character inside the measured 19 m envelope, with matching values at both junctions.
+  - The data is in `src/world/maps/brands-hatch-elevation.js`. Camber is estimated, including off-camber Starling's, and its direction is fixed per corner.
+  - The pit lane, garage apron and garages sit on a flat shelf that follows the straight's gradient. Beyond the paddock road the ground falls ~12 m to Cooperage Straight, as the measured profile requires.
 - **Track:**
-  - Width is 15 m on Brabham Straight, ~12.5 m around the Indy loop and ~11 m through the GP loop.
+  - Width is 15 m on Brabourne Straight, ~12.5 m around the Indy loop and ~11 m through the GP loop.
   - Kerbs only through the corners, with green-painted run-off beside them.
-  - Sandy gravel traps outside Paddock, Druids, Graham Hill, Surtees, Hawthorn, Westfield, Stirling's and Clark; tarmac run-off at Clearways. Each sits on a fixed side, tapers in and out, and lies flat.
+  - Sandy gravel traps outside Paddock, Oakhill, Graves, Summit, Thornfield, Westmoor, Starling's and Clark; tarmac run-off at Longsweep. Each sits on a fixed side, tapers in and out, and lies flat.
 - **Barriers:**
   - Black tyre walls with orange markers behind the gravel and run-off; silver double-rail Armco elsewhere. Barriers ease out around the traps instead of stepping.
   - A concrete pit wall, and catch fencing around the spectator areas.
-- **Pit lane:** the entry lane peels off the inside of Clark Curve and the exit lane rejoins on the inside before Paddock Hill, each with white edge lines and a grass island; no kerbs where they join.
+- **Pit lane:** the entry lane peels off the inside of Clarion Curve and the exit lane rejoins on the inside before Paddock Drop, each with white edge lines and a grass island; no kerbs where they join.
 - **Buildings (low-poly, modelled on reference photos):**
   - **Pits:** two-storey pit garages with roller doors, a glazed upper floor and a red fascia; the race control tower with its red drum top; team trucks on the paddock road behind the garages.
   - **Hospitality and media:** the white multi-storey hospitality/media blocks.
-  - **Grandstands:** scaffold stands with red seats and banners on Brabham Straight, at Paddock Hill and at Druids; a covered blue-seat stand at Clark Curve.
-  - **Other buildings:** red hospitality barns, Hailwoods and the Kentagon.
+  - **Grandstands:** scaffold stands with red seats and banners on Brabourne Straight, at Paddock Drop and at Oakhill; a covered blue-seat stand at Clarion Curve.
+  - **Other buildings:** red hospitality barns, Hilltop and the Hexagon Bar.
 - **Trackside:**
-  - The advertising bridge at the top of Hailwood Hill, plus footbridges on Pilgrim's Drop and before Stirling's.
+  - The advertising bridge at the top of Hallowood Hill, plus footbridges on Wayfarer's Drop and before Starling's.
   - Floodlight masts, ad boards and marshal posts behind the barriers, and 3/2/1 brake boards.
   - Buildings step with the ground segment by segment, so none float on slopes.
 - **Landscape:**
   - Woodland of oak, beech/ash, silver birch, bare spring trees and a few Scots pines, rendered with distance detail levels in culled tiles.
   - Mowed grass stripes on the banks, West Kingsdown housing, the M20 and a car park.
   - Buildings have collision.
-- **Spawn points:** the grid, the pit lane, and approaches to Paddock Hill, Druids, Pilgrim's Drop, Hawthorn, Westfield, Dingle Dell and Clearways.
+- **Spawn points:** the grid, the pit lane, and approaches to Paddock Drop, Oakhill, Wayfarer's Drop, Thornfield, Westmoor, Hollow Dell and Longsweep.
 
 | | |
 |---|---|
-| ![Paddock Hill](docs/screenshots/brands-paddock-hill.jpg) | ![Hailwood Hill to Druids](docs/screenshots/brands-hailwood-hill-druids.jpg) |
-| ![Woods near Westfield](docs/screenshots/brands-woods-westfield.jpg) | ![Pit lane](docs/screenshots/brands-pit-lane.jpg) |
-| ![Cooper Straight below the garages](docs/screenshots/brands-cooper-straight.jpg) | ![Clearways to Clark Curve](docs/screenshots/brands-clearways.jpg) |
+| ![Paddock Drop](docs/screenshots/brands-paddock-hill.jpg) | ![Hallowood Hill to Oakhill](docs/screenshots/brands-hailwood-hill-druids.jpg) |
+| ![Woods near Westmoor](docs/screenshots/brands-woods-westfield.jpg) | ![Pit lane](docs/screenshots/brands-pit-lane.jpg) |
+| ![Cooperage Straight below the garages](docs/screenshots/brands-cooper-straight.jpg) | ![Longsweep to Clarion Curve](docs/screenshots/brands-clearways.jpg) |
 | ![Pit straight from above](docs/screenshots/brands-pit-straight-aerial.jpg) | |
 
 ### Graphics (Esc -> Graphics)
@@ -223,7 +224,7 @@ How it drives (`src/game/BotDriver.js`):
 Each car starts from an offline calibration of how much grip the bot can really use on each circuit (`src/game/botCalibration.js`, built by `tools/bot-calibrate.mjs` and refined by `tools/bot-grip-search.mjs`). After changing a car's handling, re-check with:
 
 ```bash
-node tools/bot-test.mjs brands "GT3" 2
+node tools/bot-test.mjs brands "Vantor GT" 2
 ```
 
 ### Online multiplayer
@@ -240,7 +241,7 @@ It's a public relay: anyone who knows the password can see the game messages, so
 python3 tools/extract-track.py tools/reference/brands-hatch.json
 ```
 
-`color` can also be `grey` (a mid-grey line, as on the F1 layout maps). Optional `minRadius` (metres) relaxes any corner the diagram makes tighter than the real one, and `debugImage` writes the traced path over the diagram so you can check it.
+`color` can also be `grey` (a mid-grey line, as on the Grand Prix layout maps). Optional `minRadius` (metres) relaxes any corner the diagram makes tighter than the real one, and `debugImage` writes the traced path over the diagram so you can check it.
 
 The config gives:
 - the diagram image (the track drawn as a single red, blue or black line);
@@ -343,11 +344,11 @@ Reference numbers from `npm run test:physics` (flat asphalt):
 | Car | 0–100 km/h | Braking | Lateral |
 |---|---|---|---|
 | Track Prototype | 3.3 s | 1.8 g (downforce) | 1.7 g |
-| '67 Lotus GP | 4.2 s (297 km/h top speed) | ~1.0–1.2 g (no ABS) | 1.0 g; four-wheel drifts when provoked |
+| '67 Ventura GP | 4.2 s (297 km/h top speed) | ~1.0–1.2 g (no ABS) | 1.0 g; four-wheel drifts when provoked |
 | GT3 | 3.4 s (295 km/h top speed) | 2.2 g peak | 1.5 g at 120, 1.7 g at 200 km/h |
-| Formula 1 | 3.4 s (0–200: 8.0 s) | 4.75 g peak from 324 km/h top speed | 3.3 g at 220 km/h |
+| Formula Apex | 3.4 s (0–200: 8.0 s) | 4.75 g peak from 324 km/h top speed | 3.3 g at 220 km/h |
 | KZ Shifter Kart | 3.9 s to 60 mph (6-speed, ~165 km/h top speed) | front and rear brakes, no ABS | 1.35 g; the sim's only kart |
-| Rotax Max Senior Kart | ~8.5 s to 60 mph from rest (single gear, centrifugal clutch), ~112 km/h top speed | rear brake only | 1.14 g |
+| Rotor 125 Senior Kart | ~8.5 s to 60 mph from rest (single gear, centrifugal clutch), ~112 km/h top speed | rear brake only | 1.14 g |
 
 ### Extending
 

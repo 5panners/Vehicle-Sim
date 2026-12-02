@@ -1,11 +1,11 @@
-// Brands Hatch GP circuit (3.908 km, clockwise), Kent, UK.
+// Bramley Heath GP circuit (3.908 km, clockwise).
 //
 // Geometry: centreline extracted from a scaled layout diagram by tools/extract-track.py
 // (validated: the Indy loop measures 1,947 m vs the real 1,929 m), rotated to true north
 // using satellite imagery. Corner names follow the current layout.
-// Elevation: the Indy sections (start -> Surtees, Clark Curve -> line) use a measured profile
+// Elevation: the Indy sections (start -> Summit, Clarion Curve -> line) use a measured profile
 // (176.7-195.3 m ASL). The GP-only loop is shaped to the circuit's character within that
-// envelope. Camber is estimated (incl. off-camber Stirling's).
+// envelope. Camber is estimated (incl. off-camber Starling's).
 import { smoothstep } from '../../physics/math.js';
 import { SURF } from '../Surfaces.js';
 import { fbm } from '../noise.js';
@@ -14,10 +14,10 @@ import { INDY_ELEVATION } from './brands-hatch-elevation.js';
 
 const SP = LENGTH / CENTERLINE.length;           // control-point spacing (~8 m)
 const at = (name) => ANCHORS[name] * SP;          // distance of a named corner from the line
-const P = at('Paddock Hill Bend'), D = at('Druids'), G = at('Graham Hill Bend'), U = at('Surtees');
-const PD = at("Pilgrim's Drop"), H = at('Hawthorn Bend'), DM = at('Derek Minter Straight'), W = at('Westfield Bend');
-const DD = at('Dingle Dell'), SH = at("Sheene's"), ST = at("Stirling's"), C = at('Clearways'), K = at('Clark Curve');
-export const CORNERS = { 'Paddock Hill Bend': P, 'Druids': D, 'Graham Hill Bend': G, 'Surtees': U, "Pilgrim's Drop": PD, 'Hawthorn Bend': H, 'Westfield Bend': W, 'Dingle Dell': DD, "Sheene's": SH, "Stirling's": ST, 'Clearways': C, 'Clark Curve': K };
+const P = at('Paddock Drop'), D = at('Oakhill'), G = at('Graves Bend'), U = at('Summit');
+const PD = at("Wayfarer's Drop"), H = at('Thornfield Bend'), DM = at('Minton Straight'), W = at('Westmoor Bend');
+const DD = at('Hollow Dell'), SH = at("Sheldon's"), ST = at("Starling's"), C = at('Longsweep'), K = at('Clarion Curve');
+export const CORNERS = { 'Paddock Drop': P, 'Oakhill': D, 'Graves Bend': G, 'Summit': U, "Wayfarer's Drop": PD, 'Thornfield Bend': H, 'Westmoor Bend': W, 'Hollow Dell': DD, "Sheldon's": SH, "Starling's": ST, 'Longsweep': C, 'Clarion Curve': K };
 
 // ---------------------------------------------------------------- profiles (distance m -> value)
 const wrap = (s) => ((s % LENGTH) + LENGTH) % LENGTH;
@@ -37,15 +37,15 @@ const smooth = (f, win) => (s) => { let a = 0, n = 0; for (let d = -win; d <= wi
 
 // ---- elevation (m, relative to 185 m ASL)
 // Shared Indy sections use the measured profile; the Indy loop is 1,929 m and leaves the
-// GP at Surtees ('Indy split') and rejoins at Clark Curve ('Indy rejoin').
+// GP at Summit ('Indy split') and rejoins at Clarion Curve ('Indy rejoin').
 const SPLIT = ANCHORS['Indy split'] * SP, REJOIN = ANCHORS['Indy rejoin'] * SP;
 const INDY_LEN = 1929, LINK = INDY_LEN - SPLIT - (LENGTH - REJOIN);
 const indyAt = (d) => {
   const i = Math.max(0, Math.min(INDY_ELEVATION.length - 2, Math.floor(d / 25))), f = (d - i * 25) / 25;
   return INDY_ELEVATION[i][1] + (INDY_ELEVATION[i + 1][1] - INDY_ELEVATION[i][1]) * Math.max(0, Math.min(1, f));
 };
-// GP-only loop (Surtees -> Pilgrim's Drop -> Hawthorn -> Westfield -> Dingle Dell -> Stirling's ->
-// Clearways -> Clark): no survey data, so shaped from the circuit's character and kept inside the
+// GP-only loop (Summit -> Wayfarer's Drop -> Thornfield -> Westmoor -> Hollow Dell -> Starling's ->
+// Longsweep -> Clark): no survey data, so shaped from the circuit's character and kept inside the
 // measured 176.7-195.3 m envelope; ends match the measured values at both junctions.
 const gpLoop = periodic([
   [SPLIT, indyAt(SPLIT)], [SPLIT + 90, 184.0], [SPLIT + 240, 183.0], [PD, 180.0], [H - 40, 177.6], [H, 178.0],
@@ -59,10 +59,10 @@ const elevationAbs = (s) => {
 };
 export const ELEVATION_BASE = 185;
 const elevation = smooth((s) => elevationAbs(s) - ELEVATION_BASE, 15);
-// camber (deg, + = banked toward the inside; Stirling's is famously off-camber)
+// camber (deg, + = banked toward the inside; Starling's is famously off-camber)
 const BANKS = [[P, 3, 70], [D, 5, 50], [G, 2, 60], [U, 2, 60], [H, 2, 80], [W, 3, 80], [DD, 1, 60], [ST, -2.5, 60], [C, 3, 90], [K, 2, 70]];
 // signed per corner from the centreline itself (+1 = right-hander), so a near-straight
-// section (Clearways) can't flip the camber from side to side
+// section (Longsweep) can't flip the camber from side to side
 const turnDir = (s) => {
   const n = CENTERLINE.length, i = Math.round(wrap(s) / SP), a = CENTERLINE[(i - 5 + n) % n], b = CENTERLINE[i % n], c = CENTERLINE[(i + 5) % n];
   return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) || 1;
@@ -71,7 +71,7 @@ const bank = (s) => BANKS.reduce((a, [c, deg, hw]) => { const d = Math.abs(((s -
 // track width (m): wide pit straight, Indy loop ~12.5 m, GP loop ~11 m
 const width = smooth(periodic([[0, 15], [140, 14], [P, 13], [D, 12.5], [G, 12], [U, 12], [U + 150, 11], [H, 11], [W, 11], [DD, 11], [ST, 11.5], [C, 12], [K, 12.5], [3560, 15]]), 30);
 
-// pit lane along Brabham Straight (inside = right of travel)
+// pit lane along Brabourne Straight (inside = right of travel)
 const PIT = { from: 3570, to: 115, entry: 3480, exit: 205 };
 /** pit lane band [inner, outer] metres right of the centreline (hw = track half width), or null.
  *  Full lane hw+3.5..hw+15.5; the entry/exit lanes peel off the track edge with a growing grass
@@ -90,7 +90,7 @@ const inRange = (s, a, b) => (a <= b ? s >= a && s <= b : s >= a || s <= b);
 // side (-1 = left of travel, +1 = right) is fixed per zone - taken from the corner's direction
 // in prepare() unless given - so near-straight sections can't flip a trap from side to side.
 const GRAVEL = [[P, -40, 130, 38], [D, -50, 45, 24], [G, -30, 50, 14], [U, -30, 60, 20], [H, -40, 70, 26], [W, -40, 80, 24], [ST, -40, 50, 20], [K, -40, 60, 14]];
-// tarmac run-off on the outside (left) of Clearways
+// tarmac run-off on the outside (left) of Longsweep
 const TARMAC = [[C, -60, 90, 18, -1]];
 const RAMP = 25;  // zones taper in/out over this many metres (traps and barriers ease, not step)
 /** depth of the zones on one side at a lap distance, tapered at both ends (0 = none) */
@@ -109,12 +109,12 @@ const zoneDepth = (zones, s, side) => {
 const baseVerge = (s) => 8 - 2 * smoothstep(U - 40, U + 40, s) * smoothstep(ST + 40, ST - 40, s);
 
 // pit-straight shelf: the pit lane, garage apron and garages sit on flat ground that follows
-// the straight's own gradient (the paddock beyond falls away to Cooper Straight)
+// the straight's own gradient (the paddock beyond falls away to Cooperage Straight)
 const SHELF = { from: 3575, to: 125, right: 45, left: 24, fall: 14, ramp: 45 };
 
 export default {
-  id: 'brands',
-  name: 'Brands Hatch GP',
+  id: 'bramley',
+  name: 'Bramley Heath GP',
   size: 1600,
   trackWidth: 12,
   kerbs: 'corners',
@@ -165,7 +165,7 @@ export default {
       hgt[j * n + i] = hsum / wsum; dist[j * n + i] = Math.sqrt(dmin); near[j * n + i] = imin;
     }
     this._coarse = { C, n, half, hgt, dist, near };
-    // M20 motorway: runs NNW-SSE east of the Paddock/Druids area (east = -X in world space)
+    // M20 motorway: runs NNW-SSE east of the Paddock/Oakhill area (east = -X in world space)
     const d0 = this.sampleAt(world, D), b = 340 * Math.PI / 180;
     const rx = -Math.sin(b), rz = Math.cos(b), ox = d0.x - 300, oz = d0.z;
     this.motorway = { ox, oz, dx: rx, dz: rz, half: 15, len: 900 };
@@ -175,7 +175,7 @@ export default {
     // which side each run-off zone is on: the outside of its corner, judged over +/-40 m
     const outsideOf = (s) => this.outside(world, s);
     for (const z of [...GRAVEL, ...TARMAC]) z[4] ??= outsideOf(z[0]);
-    // spectator banks (raised ground) outside Paddock Hill, Druids and Clearways
+    // spectator banks (raised ground) outside Paddock Drop, Oakhill and Longsweep
     this._banks = [[P, outsideOf(P)], [D, outsideOf(D)], [C, -1]].map(([s, side]) => { const t = this.sampleAt(world, s); return { x: t.x + t.rx * side * 55, z: t.z + t.rz * side * 55, r: 70, h: 5 }; });
 
     // pit-straight shelf on a 4 m grid: weight (1 = flat) and height
@@ -223,7 +223,7 @@ export default {
     return w > 0 ? y + (sh - y) * w : y;
   },
 
-  // West Kingsdown housing (south-west of Clearways / west of Dingle Dell)
+  // West Kingsdown housing (south-west of Longsweep / west of Hollow Dell)
   houses: { x0: 160, x1: 640, z0: -700, z1: -140 },
 
   /** nearest part of the circuit for any point: { dist along lap, metres from centreline } */
@@ -244,9 +244,9 @@ export default {
     const ro = Math.max(zoneDepth(TARMAC, along, -1), zoneDepth(TARMAC, along, 1), zoneDepth(GRAVEL, along, -1), zoneDepth(GRAVEL, along, 1));
     if (d < 22 + ro) return 0;                                    // verge, run-off + barrier
     const clump = 0.55 + 0.45 * fbm(x * 0.012 + 3, z * 0.012 - 7, 3) * 1.6;
-    if (d > 160) return Math.max(0, 0.55 * clump);                // surrounding Kent countryside
+    if (d > 160) return Math.max(0, 0.55 * clump);                // surrounding Wealden countryside
     if (along > U + 60 && along < C - 80) return Math.min(1, 1.05 * clump);   // the woods of the GP loop
-    if (along >= C - 80 && along < K) return 0.25 * clump;        // Clearways banks
+    if (along >= C - 80 && along < K) return 0.25 * clump;        // Longsweep banks
     return 0.1 * clump;                                           // Indy loop: open spectator areas
   },
   groundTint(x, z, world, sid) {
@@ -256,7 +256,7 @@ export default {
     if (d < 90) return Math.floor(along / 9) % 2 ? 0.93 : 1.05;  // mowed stripes on the banks
     return 1;
   },
-  surfaceColor(sid) { return sid === SURF.Gravel ? [0.80, 0.68, 0.50] : null; }, // Brands' sandy traps
+  surfaceColor(sid) { return sid === SURF.Gravel ? [0.80, 0.68, 0.50] : null; }, // Bramley' sandy traps
   sky: { top: 0x6d93c2, bottom: 0xe3e9ee, fog: 0xdfe5ea, sun: 2.0, hemi: 1.35 },
 
   paint(x, z) {
@@ -290,7 +290,7 @@ export default {
     const runoff = (dist, side) => Math.max(zoneDepth(GRAVEL, dist, side), zoneDepth(TARMAC, dist, side));
     const verge = (s, side) => this.barrierOffset(world, s, side);
     // black tyre walls behind gravel / run-off (outside of corners), silver Armco elsewhere;
-    // catch fencing where spectators stand (Brabham Straight, Paddock, Druids, Clearways-Clark)
+    // catch fencing where spectators stand (Brabourne Straight, Paddock, Oakhill, Longsweep-Clark)
     const kindAt = (s, side) => (runoff(this.dist(world, s), side) + 3 > baseVerge(this.dist(world, s)) + 2 ? 'tyrewall' : 'armco');
     const fenced = (dist) => inRange(dist, C - 120, P + 140) || inRange(dist, D - 90, D + 60);
     for (const side of [-1, 1]) {
@@ -338,13 +338,13 @@ export default {
     return {
       'Grid (start/finish)': on(-25, -3),
       'Pit lane': on(3720, T[0].w / 2 + 9),
-      'Paddock Hill Bend': on(P - 220),
-      'Druids': on(D - 180),
-      "Pilgrim's Drop": on(U + 120),
-      'Hawthorn Bend': on(H - 260),
-      'Westfield Bend': on(W - 200),
-      'Dingle Dell': on(DD - 160),
-      'Clearways': on(C - 220),
+      'Paddock Drop': on(P - 220),
+      'Oakhill': on(D - 180),
+      "Wayfarer's Drop": on(U + 120),
+      'Thornfield Bend': on(H - 260),
+      'Westmoor Bend': on(W - 200),
+      'Hollow Dell': on(DD - 160),
+      'Longsweep': on(C - 220),
     };
   },
 };

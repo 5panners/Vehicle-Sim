@@ -1,8 +1,8 @@
-// Circuit de Spa-Francorchamps (7.004 km, clockwise), Stavelot, Belgium.
+// Ardenne Ring (7.004 km, clockwise), Stavenne, the uplands.
 //
 // Geometry: the real GPS route of the circuit, traced from a map screenshot by tools/trace-gps-route.py
 // (the map is north-up and its distance markers give the scale). About 0.4 km of it was cropped off the
-// picture at Malmedy / Rivage and is a bridged curve (tools/build-spa-track.py), sized so the lap is exactly
+// picture at Malvaux / Rivière and is a bridged curve (tools/build-spa-track.py), sized so the lap is exactly
 // the official 7,004 m. Elevation: a measured 364-466 m profile (102 m of relief) lap-aligned to the circuit.
 // Woodland and open ground come from the same map's colours (tools/extract-basemap-forest.py).
 import { smoothstep } from '../../physics/math.js';
@@ -15,8 +15,8 @@ import { decodeForest, FOREST } from './spa-forest.js';
 const SP = LENGTH / CENTERLINE.length;
 // lap distance of each corner's apex (snapped from the traced line's curvature)
 export const CORNERS = {
-  'La Source': 420, 'Eau Rouge': 1044, 'Raidillon': 1190, 'Les Combes': 2431, 'Malmedy': 2653, 'Rivage': 3139,
-  'Pouhon': 4100, 'Fagnes': 4700, 'Campus': 5059, 'Stavelot': 5276, 'Paul Frère': 5450, 'Blanchimont': 6090, 'Bus Stop': 6866,
+  'La Fontaine': 420, 'Eau Vive': 1044, 'La Montée': 1190, 'Les Crêtes': 2431, 'Malvaux': 2653, 'Rivière': 3139,
+  'Pouleau': 4100, 'Fanges': 4700, 'Le Préau': 5059, 'Stavenne': 5276, 'Les Frênes': 5450, 'Blancmont': 6090, 'Dernière Chicane': 6866,
 };
 const C = CORNERS;
 const wrap = (s) => ((s % LENGTH) + LENGTH) % LENGTH;
@@ -35,22 +35,22 @@ function periodic(keys) {
 }
 const smooth = (f, win) => (s) => { let a = 0, n = 0; for (let d = -win; d <= win; d += win / 6) { a += f(s + d); n++; } return a / n; };
 
-export const ELEVATION_BASE = 364;                    // world y = metres above the valley floor at Stavelot
+export const ELEVATION_BASE = 364;                    // world y = metres above the valley floor at Stavenne
 const elevation = smooth(periodic(ELEVATION), 12);
 const elevAt = (s) => elevation(s) - ELEVATION_BASE + 2;
-// camber (deg, + = banked toward the inside): Eau Rouge / Raidillon compression, Pouhon, Stavelot, Paul Frère, Blanchimont are all banked
-const BANKS = [[C['La Source'], 4, 45], [1050, 4, 70], [1200, 3, 80], [C['Les Combes'], 2, 50], [C['Rivage'], 4, 45], [4020, 4, 70], [4190, 3, 60], [C['Fagnes'], 2, 40],
-  [C['Campus'], 3, 40], [C['Stavelot'], 4, 60], [C['Paul Frère'], 3, 90], [6030, 2, 90], [6150, 2, 90]];
+// camber (deg, + = banked toward the inside): Eau Vive / La Montée compression, Pouleau, Stavenne, Les Frênes, Blancmont are all banked
+const BANKS = [[C['La Fontaine'], 4, 45], [1050, 4, 70], [1200, 3, 80], [C['Les Crêtes'], 2, 50], [C['Rivière'], 4, 45], [4020, 4, 70], [4190, 3, 60], [C['Fanges'], 2, 40],
+  [C['Le Préau'], 3, 40], [C['Stavenne'], 4, 60], [C['Les Frênes'], 3, 90], [6030, 2, 90], [6150, 2, 90]];
 const turnDir = (s) => {
   const n = CENTERLINE.length, i = Math.round(wrap(s) / SP), a = CENTERLINE[(i - 5 + n) % n], b = CENTERLINE[i % n], c = CENTERLINE[(i + 5) % n];
   return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) || 1;
 };
 const bank = (s) => BANKS.reduce((a, [c, deg, hw]) => { const d = Math.abs(((s - c + LENGTH * 1.5) % LENGTH) - LENGTH / 2); return a + deg * turnDir(c) * smoothstep(hw, hw * 0.4, d); }, 0);
-// track width (m): 15 m pit straight and La Source exit, ~14 m through the valley, 12.5 m at Pouhon and Fagnes
-const width = smooth(periodic([[0, 15], [300, 15], [C['La Source'], 14], [560, 15.5], [900, 14], [1100, 13.5], [1500, 14], [2300, 14], [C['Les Combes'], 13.5],
-  [C['Rivage'], 14], [3400, 13.5], [C['Pouhon'], 12.5], [C['Fagnes'], 12.5], [C['Stavelot'], 13], [5600, 14], [C['Blanchimont'], 14], [6500, 14], [C['Bus Stop'], 12.5], [6940, 15], [LENGTH, 15]]), 25);
+// track width (m): 15 m pit straight and La Fontaine exit, ~14 m through the valley, 12.5 m at Pouleau and Fanges
+const width = smooth(periodic([[0, 15], [300, 15], [C['La Fontaine'], 14], [560, 15.5], [900, 14], [1100, 13.5], [1500, 14], [2300, 14], [C['Les Crêtes'], 13.5],
+  [C['Rivière'], 14], [3400, 13.5], [C['Pouleau'], 12.5], [C['Fanges'], 12.5], [C['Stavenne'], 13], [5600, 14], [C['Blancmont'], 14], [6500, 14], [C['Dernière Chicane'], 12.5], [6940, 15], [LENGTH, 15]]), 25);
 
-// pit lane along the start straight (right of travel), from after the Bus Stop chicane to La Source's apex
+// pit lane along the start straight (right of travel), from after the Dernière Chicane chicane to La Fontaine's apex
 const PIT = { from: 6950, to: 330, entry: 6770, exit: 405 };
 const pitBand = (dist, hw) => {
   if (inRange(dist, PIT.from, PIT.to)) return [hw + 3.5, hw + 14.5];
@@ -73,24 +73,24 @@ const zoneDepth = (zones, s, side) => {
   }
   return best;
 };
-// tarmac run-off on the outside of corners (Spa has very little gravel left): [centre, from, to, depth, side]; side fixed in prepare() from the corner direction unless given
+// tarmac run-off on the outside of corners (Ardenne has very little gravel left): [centre, from, to, depth, side]; side fixed in prepare() from the corner direction unless given
 const TARMAC = [
-  [C['La Source'], -50, 130, 34], [C['Eau Rouge'] + 80, -130, 190, 22, -1], [C['Eau Rouge'] + 80, -130, 190, 16, 1], [C['Les Combes'], -90, 70, 30],
-  [C['Malmedy'], -30, 60, 18], [C['Rivage'], -80, 100, 34], [3445, -40, 50, 18], [C['Pouhon'], -90, 150, 26], [C['Fagnes'], -60, 60, 16],
-  [C['Campus'], -40, 50, 16], [C['Stavelot'], -60, 100, 30], [C['Paul Frère'], -70, 90, 20], [C['Blanchimont'], -140, 170, 28], [C['Bus Stop'], -70, 70, 24],
+  [C['La Fontaine'], -50, 130, 34], [C['Eau Vive'] + 80, -130, 190, 22, -1], [C['Eau Vive'] + 80, -130, 190, 16, 1], [C['Les Crêtes'], -90, 70, 30],
+  [C['Malvaux'], -30, 60, 18], [C['Rivière'], -80, 100, 34], [3445, -40, 50, 18], [C['Pouleau'], -90, 150, 26], [C['Fanges'], -60, 60, 16],
+  [C['Le Préau'], -40, 50, 16], [C['Stavenne'], -60, 100, 30], [C['Les Frênes'], -70, 90, 20], [C['Blancmont'], -140, 170, 28], [C['Dernière Chicane'], -70, 70, 24],
 ];
 // level terraces cut into the hillside under the grandstands (the scenery builds them at track level): [centre, from, to, depth beyond the edge, side]
-const STAND_TERRACES = [[0, -70, 195, 40, -1], [C['Raidillon'], -110, 90, 52, -1], [C['La Source'], -80, 70, 58, -1], [C['Les Combes'], -100, 50, 52, -1]];
-const GRAVEL = [[C['Les Combes'], 30, 90, 14], [C['Pouhon'] + 30, -20, 90, 16], [C['Stavelot'], 50, 130, 16]];   // the odd gravel bed beyond the tarmac
-const baseVerge = (s) => 9 + 2 * smoothstep(1300, 2300, s) * smoothstep(2430, 2330, s);   // barriers well back from the edge (a little more on the Kemmel straight)
+const STAND_TERRACES = [[0, -70, 195, 40, -1], [C['La Montée'], -110, 90, 52, -1], [C['La Fontaine'], -80, 70, 58, -1], [C['Les Crêtes'], -100, 50, 52, -1]];
+const GRAVEL = [[C['Les Crêtes'], 30, 90, 14], [C['Pouleau'] + 30, -20, 90, 16], [C['Stavenne'], 50, 130, 16]];   // the odd gravel bed beyond the tarmac
+const baseVerge = (s) => 9 + 2 * smoothstep(1300, 2300, s) * smoothstep(2430, 2330, s);   // barriers well back from the edge (a little more on the Kervel straight)
 
 // ---- woodland / open-ground grid from the map
 const FGRID = decodeForest(), FN = FOREST.n, FRES = FOREST.res, FHALF = FOREST.size / 2;
 const woodAt = (x, z) => FGRID[Math.min(FN - 1, Math.max(0, Math.round((z + FHALF) / FRES))) * FN + Math.min(FN - 1, Math.max(0, Math.round((x + FHALF) / FRES)))];
 
 export default {
-  id: 'spa',
-  name: 'Spa-Francorchamps',
+  id: 'ardenne',
+  name: 'Ardenne Ring',
   size: 2400,
   trackWidth: 14,
   botMargin: 1.4,
@@ -149,7 +149,7 @@ export default {
   },
   terrain(x, z) {
     const [h, d] = this._coarseAt(x, z);
-    // the circuit sits in a valley: the hills rise away from it, steeper and higher where the track is low (Eau Rouge, Stavelot)
+    // the circuit sits in a valley: the hills rise away from it, steeper and higher where the track is low (Eau Vive, Stavenne)
     const valley = Math.max(0, 104 - h), cap = 22 + 1.15 * valley, rise = Math.min(cap, 0.2 * Math.max(0, d - 28)) * (0.65 + 0.7 * fbm(x * 0.0035 + 11, z * 0.0035 - 5, 3));
     return h + rise + fbm(x * 0.011, z * 0.011, 3) * (0.5 + smoothstep(40, 300, d) * 7) + fbm(x * 0.05 + 9, z * 0.05, 2) * 0.45;
   },
@@ -196,14 +196,14 @@ export default {
     return g > 2.5 && d > hw + 2.5 + zoneDepth(TARMAC, this.dist(world, s), Math.sign(lat)) && d < hw + g + zoneDepth(TARMAC, this.dist(world, s), Math.sign(lat));
   },
 
-  // Armco on both sides, tyre walls at the slow corners (La Source, Rivage, Bus Stop), concrete pit wall with catch fence
+  // Armco on both sides, tyre walls at the slow corners (La Fontaine, Rivière, Dernière Chicane), concrete pit wall with catch fence
   walls(world) {
     const T = world.track, M = T.length;
     const runoff = (dist, side) => Math.max(zoneDepth(GRAVEL, dist, side), zoneDepth(TARMAC, dist, side));
     const verge = (s, side) => this.barrierOffset(world, s, side);
-    const tyres = (dist) => inRange(dist, C['La Source'] - 10, C['La Source'] + 80) || inRange(dist, C['Rivage'] - 40, C['Rivage'] + 60) || inRange(dist, C['Bus Stop'] - 50, C['Bus Stop'] + 40);
+    const tyres = (dist) => inRange(dist, C['La Fontaine'] - 10, C['La Fontaine'] + 80) || inRange(dist, C['Rivière'] - 40, C['Rivière'] + 60) || inRange(dist, C['Dernière Chicane'] - 50, C['Dernière Chicane'] + 40);
     const kindAt = (s, side) => (runoff(this.dist(world, s), side) > 0.5 && tyres(this.dist(world, s)) ? 'tyrewall' : 'armco');
-    const fenced = (dist) => inRange(dist, 6600, 480) || inRange(dist, C['Eau Rouge'] - 160, C['Raidillon'] + 130) || inRange(dist, C['Les Combes'] - 60, C['Les Combes'] + 60);
+    const fenced = (dist) => inRange(dist, 6600, 480) || inRange(dist, C['Eau Vive'] - 160, C['La Montée'] + 130) || inRange(dist, C['Les Crêtes'] - 60, C['Les Crêtes'] + 60);
     for (const side of [-1, 1]) {
       let run = [], runKind = null, runFence = false;
       const flush = () => {
@@ -248,14 +248,14 @@ export default {
     return {
       'Grid (start/finish)': on(-28, -3.6),
       'Pit lane': on(6990, T[0].w / 2 + 9),
-      'La Source': on(C['La Source'] - 200),
-      'Eau Rouge': on(C['Eau Rouge'] - 150),
-      'Les Combes': on(C['Les Combes'] - 400),
-      'Pouhon': on(C['Pouhon'] - 250),
-      'Fagnes': on(C['Fagnes'] - 200),
-      'Stavelot': on(C['Stavelot'] - 180),
-      'Blanchimont': on(C['Blanchimont'] - 320),
-      'Bus Stop': on(C['Bus Stop'] - 220),
+      'La Fontaine': on(C['La Fontaine'] - 200),
+      'Eau Vive': on(C['Eau Vive'] - 150),
+      'Les Crêtes': on(C['Les Crêtes'] - 400),
+      'Pouleau': on(C['Pouleau'] - 250),
+      'Fanges': on(C['Fanges'] - 200),
+      'Stavenne': on(C['Stavenne'] - 180),
+      'Blancmont': on(C['Blancmont'] - 320),
+      'Dernière Chicane': on(C['Dernière Chicane'] - 220),
     };
   },
 };

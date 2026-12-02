@@ -1,4 +1,4 @@
-// Costiera Amalfitana Kart Circuit: a ~3 km hillside and clifftop karting circuit (10 m wide, 12 m on the pit straight, clockwise).
+// Costa Serena Kart Circuit: a ~3 km hillside and clifftop karting circuit (10 m wide, 12 m on the pit straight, clockwise).
 //
 // A figure-of-eight over a steep hillside. The lap starts on a terrace high above the Tyrrhenian Sea, sweeps round the east end and
 // runs west across the hill, crossing OVER its own later climb on a stone viaduct, then drops through a wide hairpin to the sea,
@@ -39,8 +39,8 @@ export const TUNNEL = { x0: 22 * SC, x1: 98 * SC, z: 249 * SC, h: 8.2 };      //
 const inRange = (s, a, b) => (a <= b ? s >= a && s <= b : s >= a || s <= b);
 
 export default {
-  id: 'amalfi',
-  name: 'Costiera Amalfitana (kart)',
+  id: 'serena',
+  name: 'Costa Serena (kart)',
   length: 3000,
   size: 1500,
   meshStep: 2.5,

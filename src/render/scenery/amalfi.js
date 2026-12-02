@@ -8,7 +8,7 @@ import { garageFacade, seatTexture, bannerTexture } from './lowpoly.js';
 import { SEA, TUNNEL } from '../../world/maps/amalfi.js';
 
 /**
- * Costiera Amalfitana surroundings: the Tyrrhenian Sea with a surf line, boats and a pier; pastel hillside villages stacked up
+ * Costa Serena surroundings: the Tyrrhenian Sea with a surf line, boats and a pier; pastel hillside villages stacked up
  * the slopes (terracotta roofs, shuttered windows with whole windows only, stone terraces); a maiolica-domed church with a bell
  * tower; cypress, umbrella pines, lemon terraces; pits, stand, garages and floodlights on the terrace straight.
  */
@@ -134,7 +134,7 @@ export function buildAmalfiScenery(view) {
   stand(c1 - 22, c1 + 26, map.outside(world, c1), hw(c1) + 7, 5, 2);
 
   // ================================================================= sponsor boards (fictional), marshal posts, brake boards
-  const WORDS = [['LIMONCELLO', '#f2c200', '#222'], ['AMALFI ENERGY', '#0b5a8a', '#fff'], ['POSITANO TYRES', '#111', '#ffc400'], ['CAPRI MOTORS', '#c62828', '#fff'], ['SORRENTO CAFFE', '#6d3b1c', '#fff'], ['TIRRENO BANK', '#0b3d7a', '#fff']];
+  const WORDS = [['LIMONCELLO', '#f2c200', '#222'], ['SERENA ENERGY', '#0b5a8a', '#fff'], ['POSITANO TYRES', '#111', '#ffc400'], ['CAPRI MOTORS', '#c62828', '#fff'], ['SORRENTO CAFFE', '#6d3b1c', '#fff'], ['TIRRENO BANK', '#0b3d7a', '#fff']];
   const ads = WORDS.map(([t, bg, fg]) => { const x = bannerTexture(t, { bg, fg, w: 512, h: 96 }); x.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshLambertMaterial({ map: x }); });
   let ak = 0;
   for (let d = 4; d < L; d += 17) {

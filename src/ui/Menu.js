@@ -4,6 +4,7 @@ import { MAX_OPPONENTS } from '../game/Race.js';
 import { MAX_SLOTS, SLOT_KINDS, NET_RATES } from '../net/Multiplayer.js';
 import { BROKERS } from '../net/Relay.js';
 import { FLOW_OPTIONS } from '../render/Graphics.js';
+import { trackThumb, trackFacts, carShot, carClass } from './Thumbs.js';
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -14,6 +15,18 @@ const h = (tag, attrs = {}, ...kids) => {
   }
   for (const c of kids.flat()) if (c != null) el.append(c);
   return el;
+};
+
+/** what each circuit is, for its card */
+const TRACK_INFO = {
+  test: { kind: 'Proving ground', blurb: 'Skidpad, launch pad, surface strips, jump park and a test loop for trying set-ups.' },
+  bramley: { kind: 'Grand Prix', blurb: 'Rolling parkland: a plunging first corner, a tight hairpin and a fast loop out through the woods.' },
+  ardenne: { kind: 'Grand Prix', blurb: 'Seven kilometres through forested uplands: a flat-out climb from the valley floor and fast sweepers.' },
+  kart: { kind: 'Kart', blurb: 'Compact club circuit with a long straight, a hairpin, an S-bend and a technical infield.' },
+  city: { kind: 'Street kart', blurb: 'Between the towers of the harbour district, over a canal bridge and a jump.' },
+  serena: { kind: 'Kart', blurb: 'Coastal figure-of-eight over a stone viaduct and through a headland tunnel, between pastel villages.' },
+  stanmore: { kind: 'Kart', blurb: 'Floodlit club circuit inside a racecourse: two straights and eight tight corners.' },
+  vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
 };
 
 const TABS = [['race', 'Create Race'], ['ai', 'Bot AI'], ['audio', 'Audio'], ['graphics', 'Graphics'], ['controls', 'Controls'], ['vehicle', 'Vehicle']];
@@ -29,8 +42,10 @@ export class Menu {
   constructor(app, root) {
     this.app = app; this.root = root; this.isOpen = false; this.tab = 'race'; this.navPrev = {};
     this.panel = h('div', { class: 'panel menu' });
-    this.tabBar = h('div', { class: 'tabs' }, ...TABS.map(([id, label]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.show(id) }, label)),
-      h('span', { class: 'spacer' }), h('button', { class: 'btn', onclick: () => this.close() }, 'Close (Esc / Start)'));
+    this.tabBar = h('div', { class: 'tabs' },
+      h('div', { class: 'brand' }, h('span', { class: 'mark' }), h('span', {}, 'VEHICLE', h('b', {}, 'SIM'))),
+      h('nav', { class: 'tablist' }, ...TABS.map(([id, label]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.show(id) }, label))),
+      h('button', { class: 'btn close', title: 'Close (Esc / Start)', onclick: () => this.close() }, 'Resume', h('kbd', {}, 'Esc')));
     this.body = h('div', { class: 'tabbody' });
     this.controlsRoot = h('div', { class: 'controls-root' });
     this.panel.append(this.tabBar, this.body);
@@ -56,7 +71,7 @@ export class Menu {
     else if (tab === 'audio') this.body.append(this._audio());
     else if (tab === 'graphics') this.body.append(this._graphics());
     else { this.body.append(this.controlsRoot); this.setup.open(); }
-    this.body.querySelector('button, select, input')?.focus();
+    this.body.querySelector('.card.selected, button, select, input')?.focus({ preventScroll: true });
   }
 
   update(dt) {
@@ -71,7 +86,7 @@ export class Menu {
     if (edge(4)) this.show(ids[(k + ids.length - 1) % ids.length]);
     if (edge(5)) this.show(ids[(k + 1) % ids.length]);
     if (this.tab === 'controls') return;
-    const focusables = [...this.body.querySelectorAll('button:not([disabled]), select, input')];
+    const focusables = [...this.body.querySelectorAll('button:not([disabled]), select, input, [role=button]:not([aria-disabled=true]), summary')];
     const cur = focusables.indexOf(document.activeElement);
     const move = (d) => { const n = focusables[(Math.max(0, cur) + d + focusables.length) % focusables.length]; n?.focus(); n?.scrollIntoView({ block: 'nearest' }); };
     if (edge(13)) move(1);
@@ -130,7 +145,6 @@ export class Menu {
       const el = h('select', { onchange: (e) => onchange(e.target.value), ...attrs }, ...options.map(([v, label]) => h('option', { value: v }, label)));
       el.value = String(value); return el;
     };
-    const maps = Object.entries(app.maps).filter(([, m]) => m);
     const online = net.active, host = net.isHost, guest = online && !host;
     const nameIn = h('input', { type: 'text', value: app.playerName, maxlength: 16, class: 'text', onchange: (e) => { app.playerName = e.target.value.trim() || 'Player'; } });
 
@@ -193,24 +207,104 @@ export class Menu {
       } }, online ? 'Start online race' : 'Start race');
 
     const lockIfGuest = guest ? { disabled: 'disabled' } : {};
-    const box = h('div', { class: 'race-form' },
-      h('p', { class: 'hint' }, 'Line up on the grid against AI opponents in the same car as you, then wait for the five red lights to go out. Host online to race friends: everyone types the same password.'),
-      h('div', { class: 'row' }, h('label', {}, 'Your name'), nameIn),
-      h('div', { class: 'row' }, h('label', {}, 'Track'), select(online ? net.lobby?.map ?? app.mapId : s.map, maps.map(([id, m]) => [id, m.name]), (v) => { s.map = v; app.pickedMap = v; }, lockIfGuest)),
-      h('div', { class: 'row' }, h('label', {}, 'Bot skill'), select(online ? net.lobby?.skill ?? s.skill : s.skill, BOT_SKILLS.map((k, i) => [i, k.name]), (v) => { s.skill = +v; save(); }, lockIfGuest)),
-      h('div', { class: 'row' }, h('label', {}, 'Laps'), select(online ? net.lobby?.laps ?? s.laps : s.laps, [[0, 'Practice (no limit)'], [1, '1'], [3, '3'], [5, '5'], [10, '10'], [20, '20']], (v) => { s.laps = +v; save(); }, lockIfGuest)),
-      h('div', { class: 'row' }, h('label', {}, 'Vehicle'), h('span', {}, app.vehicle.config.name), guest ? h('span', { class: 'hint' }, '(set by the host)') : h('button', { class: 'btn ghost', onclick: () => this.show('vehicle') }, 'Change…')),
-      h('h3', {}, 'Grid'), grid,
-      h('h3', {}, 'Play online'),
-      h('div', { class: 'row' }, h('label', {}, 'Connect'), pw, btnBox),
-      h('div', { class: 'row' }, h('label', {}, ''), statusEl),
-      ...this._netTune(select),
+    const trackNow = online ? net.lobby?.map ?? app.mapId : s.map;
+    const lapsNow = online ? net.lobby?.laps ?? s.laps : s.laps, skillNow = online ? net.lobby?.skill ?? s.skill : s.skill;
+    const summary = h('div', { class: 'summary' });
+    const drawSummary = () => {
+      const m = app.maps[s.map] ?? app.maps[app.mapId], bots = s.slots.filter((k) => k === 'bot').length;
+      summary.innerHTML = '';
+      summary.append(h('b', {}, m.name), h('span', {}, app.vehicle.config.name), h('span', {}, s.laps ? `${s.laps} lap${s.laps === 1 ? '' : 's'}` : 'Practice'),
+        h('span', {}, online ? `${(net.lobby?.slots ?? []).filter((x) => x.k === 'human').length} players` : `${bots} bot${bots === 1 ? '' : 's'} · ${BOT_SKILLS[s.skill]?.name ?? ''}`));
+    };
+    drawSummary();
+    const tracks = this._trackCards(trackNow, (id) => { s.map = id; app.pickedMap = id; drawSummary(); }, guest);
+    const cars = this._carCards({ compact: true, locked: guest, onPick: () => drawSummary() });
+    const seg = (value, options, onchange) => {
+      const box = h('div', { class: 'seg', role: 'group' });
+      const draw = (v) => { box.innerHTML = ''; for (const [val, label] of options) box.append(h('button', { class: 'seg-btn' + (String(val) === String(v) ? ' on' : ''), ...lockIfGuest, onclick: () => { onchange(val); draw(val); drawSummary(); } }, label)); };
+      draw(value); return box;
+    };
+    const onlineBody = h('div', { class: 'online' },
       h('p', { class: 'hint' }, 'Type the same password on both sides, then one presses Host match and the others Join match. Each player who joins takes a bot\'s place on the grid (or an empty slot), and the bot comes back if they leave. Runs through a free public relay: share the password only with the people you are racing.'),
-      h('div', { class: 'row btnrow' },
-        h('label', {}, ''), startBtn,
-        app.race ? h('button', { class: 'btn', onclick: () => { app.endRace(); this.show('race'); } }, online && !host ? 'Leave race' : 'End current race') : null),
-      h('p', { class: 'hint' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid'));
+      h('div', { class: 'row' }, h('label', {}, 'Password'), pw, btnBox),
+      h('div', { class: 'row' }, h('label', {}, 'Status'), statusEl),
+      h('details', { class: 'sub' }, h('summary', {}, 'Connection settings'), ...this._netTune(select)));
+    const box = h('div', { class: 'race-form' },
+      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Track'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Pick a circuit; it loads when the race starts')), tracks),
+      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Car'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Every car on the grid drives the same model'),
+        guest ? null : h('button', { class: 'btn ghost', onclick: () => this.show('vehicle') }, 'All details')), cars),
+      h('section', { class: 'settings' },
+        h('div', { class: 'sec-head' }, h('h2', {}, 'Race')),
+        h('div', { class: 'opts' },
+          h('div', { class: 'opt' }, h('label', {}, 'Laps'), seg(lapsNow, [[0, 'Practice'], [1, '1'], [3, '3'], [5, '5'], [10, '10'], [20, '20']], (v) => { s.laps = +v; save(); })),
+          h('div', { class: 'opt' }, h('label', {}, 'Bot skill'), seg(skillNow, BOT_SKILLS.map((k, i) => [i, k.name]), (v) => { s.skill = +v; save(); })),
+          h('div', { class: 'opt' }, h('label', {}, 'Your name'), nameIn)),
+        h('h3', {}, 'Starting grid'), grid),
+      h('details', { class: 'section online-sec', ...(online ? { open: 'open' } : {}) }, h('summary', {}, h('h2', {}, 'Play online'), h('span', { class: 'hint' }, online ? net.status : 'Race friends with a shared password')), onlineBody),
+      h('p', { class: 'hint keys' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid'),
+      h('div', { class: 'startbar' }, summary,
+        app.race ? h('button', { class: 'btn', onclick: () => { app.endRace(); this.show('race'); } }, online && !host ? 'Leave race' : 'End current race') : null,
+        startBtn));
     return box;
+  }
+
+  /** circuit cards: outline, kind, length, corners and climb */
+  _trackCards(current, onPick, locked) {
+    const app = this.app, wrap = h('div', { class: 'cards tracks' });
+    for (const [id, m] of Object.entries(app.maps)) {
+      if (!m) continue;
+      const f = trackFacts(m), info = TRACK_INFO[id] ?? {};
+      const card = h('div', { class: 'card track' + (id === current ? ' selected' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(id === current), ...(locked ? { 'aria-disabled': 'true' } : {}), 'data-id': id },
+        h('div', { class: 'art' }, trackThumb(m, 300, 170), id === app.mapId ? h('span', { class: 'badge' }, 'Loaded') : null),
+        h('div', { class: 'body' },
+          h('span', { class: 'kind' }, info.kind ?? 'Circuit'),
+          h('h4', {}, m.name.replace(/ \((city )?kart\)$/, '')),
+          h('p', {}, info.blurb ?? ''),
+          h('div', { class: 'facts' },
+            h('span', {}, h('b', {}, f.length >= 1000 ? (f.length / 1000).toFixed(2) : Math.round(f.length)), f.length >= 1000 ? ' km' : ' m'),
+            f.corners ? h('span', {}, h('b', {}, f.corners), ' corners') : null,
+            f.climb > 1 ? h('span', {}, h('b', {}, Math.round(f.climb)), ' m climb') : null)));
+      const pick = () => {
+        if (locked) return;
+        for (const c of wrap.children) { c.classList.toggle('selected', c === card); c.setAttribute('aria-pressed', String(c === card)); }
+        onPick(id);
+      };
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      wrap.append(card);
+    }
+    return wrap;
+  }
+
+  /** car cards: a rendered picture, class, power, weight and power-to-weight */
+  _carCards({ compact = false, locked = false, onPick } = {}) {
+    const app = this.app, wrap = h('div', { class: 'cards cars' + (compact ? ' compact' : '') });
+    const all = PRESETS.map((cfg, i) => ({ cfg, i })).filter(({ cfg }) => cfg.name !== 'Base');
+    const maxHp = Math.max(...all.map(({ cfg }) => peakHp(cfg))), maxPw = Math.max(...all.map(({ cfg }) => peakHp(cfg) / cfg.body.mass));
+    for (const { cfg, i } of all) {
+      const hp = peakHp(cfg), pw = hp / cfg.body.mass;
+      const img = h('img', { alt: '', class: 'car-art', decoding: 'async' });
+      carShot(app, i).then((url) => { img.src = url; img.classList.add('ready'); }).catch(() => {});
+      const stat = (label, value, frac) => h('div', { class: 'stat' }, h('span', {}, label), h('i', {}, h('em', { style: `width:${Math.round(Math.max(0.06, Math.min(1, frac)) * 100)}%` })), h('b', {}, value));
+      const card = h('div', { class: 'card car' + (i === app.presetIndex ? ' selected' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(i === app.presetIndex), ...(locked ? { 'aria-disabled': 'true' } : {}) },
+        h('div', { class: 'art', style: `--paint:#${(cfg.color ?? 0x888888).toString(16).padStart(6, '0')}` }, img,
+          locked ? null : h('button', { class: 'btn tiny tune', title: `Open ${cfg.name}'s settings`, onclick: (e) => { e.stopPropagation(); app.loadPreset(i); this.close(); if (!app.tuning.isOpen) app.tuning.toggle(); else app.tuning.render(); } }, 'Tune')),
+        h('div', { class: 'body' },
+          h('span', { class: 'kind' }, carClass(cfg)),
+          h('h4', {}, cfg.name),
+          stat('Power', `${hp} hp`, hp / maxHp), stat('Weight', `${cfg.body.mass} kg`, cfg.body.mass / 1400), stat('Power/weight', `${Math.round(pw * 1000)} hp/t`, pw / maxPw),
+          compact ? null : h('p', {}, cfg.description || '')));
+      const pick = () => {
+        if (locked) return;
+        app.loadPreset(i);
+        for (const c of wrap.children) { c.classList.toggle('selected', c === card); c.setAttribute('aria-pressed', String(c === card)); }
+        onPick?.(i);
+      };
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      wrap.append(card);
+    }
+    return wrap;
   }
 
   // ---------------------------------------------------------------- Bot AI
@@ -310,17 +404,8 @@ export class Menu {
 
   // ---------------------------------------------------------------- Vehicle
   _vehicle() {
-    const app = this.app;
-    const grid = h('div', { class: 'cars' });
-    PRESETS.forEach((cfg, i) => {
-      if (cfg.name === 'Base') return;
-      const card = h('div', { class: 'car' + (i === app.presetIndex ? ' active' : ''), role: 'button', tabindex: '0', onclick: () => { app.loadPreset(i); this.show('vehicle'); } },
-        h('div', { class: 'carhead' }, h('b', {}, cfg.name),
-          h('button', { class: 'btn small edit', title: `Open ${cfg.name}'s settings`, onclick: (e) => { e.stopPropagation(); app.loadPreset(i); this.close(); if (!app.tuning.isOpen) app.tuning.toggle(); else app.tuning.render(); } }, 'Edit')),
-        h('span', { class: 'spec' }, `${cfg.body.mass} kg · ~${peakHp(cfg)} hp · ${cfg.drivetrain.layout}`),
-        h('span', { class: 'desc' }, cfg.description || ''));
-      grid.append(card);
-    });
-    return h('div', {}, h('p', { class: 'hint' }, 'Pick a car. Opponents in a race drive the same car. Edit opens that car\'s settings (Tab does the same for the current car).'), grid);
+    return h('div', { class: 'race-form' },
+      h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Vehicles'), h('span', { class: 'hint' }, 'Pick a car: it changes straight away. Opponents in a race drive the same car. Tune opens its settings (Tab does the same while driving).')),
+        this._carCards()));
   }
 }

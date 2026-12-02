@@ -70,8 +70,8 @@ export const PRESETS = [
   makeVehicle({
     name: 'Track Prototype', description: 'Light, stiff, high-downforce racer with slick tyres. Grip rises with speed.',
     color: 0xe8e8e6, accent: 0xe85d04, style: 'proto',
-    // glTF body built in Blender (tools/blender/build_sp300r.py): a Caterham SP/300.R-style Le Mans roadster
-    model: { url: 'assets/models/sp300r.glb', prefix: 'SP_', brakeMaterial: 'SP_Taillight' },
+    // glTF body built in Blender (tools/blender/build_sp300r.py): a Le Mans-style roadster prototype
+    model: { url: 'assets/models/track-prototype.glb', prefix: 'SP_', brakeMaterial: 'SP_Taillight', hide: ['SP_SideText'] },   // the model's lettering is not shown
     view: { hood: [0.84, -0.3] },
     body: { mass: 980, cgHeight: 0.32, weightDistFront: 0.44, groundClearance: 0.06, dimensions: { width: 1.95, height: 1.0, length: 4.6 }, inertiaScale: { y: 0.75 } },
     geometry: { wheelbase: 2.75, trackFront: 1.65, trackRear: 1.6 },
@@ -93,7 +93,7 @@ export const PRESETS = [
     aero: { dragCoefficient: 0.45, frontalArea: 1.6, liftCoefFront: -1.4, liftCoefRear: -2.0 },
   }),
   makeVehicle({
-    name: "'67 Lotus GP", description: "Inspired by the 1967 Lotus 49: cigar monocoque, 3.0 Cosworth-style V8 as a stressed member (~400 hp, peaky), no wings, skinny period tyres, 560 kg with driver. No assists. Power oversteer on demand; drive it on the throttle.",
+    name: "'67 Ventura GP", description: "Inspired by late-1960s Grand Prix cars: cigar monocoque, 3.0 V8 as a stressed member (~400 hp, peaky), no wings, skinny period tyres, 560 kg with driver. No assists. Power oversteer on demand; drive it on the throttle.",
     color: 0x0b5d34, accent: 0xffd400, style: 'cigar', raceNumber: '5',
     view: { hood: [0.56, -0.04] }, // driver's eye: 60s drivers sat high, eyes above the screen
     body: {
@@ -128,10 +128,10 @@ export const PRESETS = [
     assists: { abs: false, tcs: true, stability: false },
   }),
   makeVehicle({
-    name: 'Caterham 620R', description: 'Lightweight track-day roadster: 620 kg with driver, 310 hp supercharged 2.0 (peaky, revs to 8,000), 6-speed manual, RWD with a limited-slip diff, semi-slicks, no aero and no assists. 0-60 in under 3 seconds and it never stops talking to you; be smooth with the throttle.',
+    name: 'Kestrel R6', description: 'Lightweight track-day roadster: 620 kg with driver, 310 hp supercharged 2.0 (peaky, revs to 8,000), 6-speed manual, RWD with a limited-slip diff, semi-slicks, no aero and no assists. 0-60 in under 3 seconds and it never stops talking to you; be smooth with the throttle.',
     color: 0x0f3b22, accent: 0xe8a91f, style: 'cigar',
     // glTF body built in Blender (tools/blender/build_caterham_620r.py)
-    model: { url: 'assets/models/caterham-620r.glb', prefix: 'CAT_', brakeMaterial: 'CAT_Taillight' },
+    model: { url: 'assets/models/kestrel-r6.glb', prefix: 'CAT_', brakeMaterial: 'CAT_Taillight', hide: ['CAT_SideText', 'CAT_TailText'] },
     view: { hood: [0.98, -0.6] },
     body: {
       mass: 620, cgHeight: 0.3, weightDistFront: 0.48, groundClearance: 0.1,
@@ -162,10 +162,10 @@ export const PRESETS = [
     assists: { abs: false, tcs: false, stability: false },
   }),
   makeVehicle({
-    name: 'GT3', description: 'GT3-class endurance racer: 1300 kg, ~550 hp front-mid V8, sequential 6-speed, slicks and a big rear wing. ABS and TC are race-legal in GT3, so they stay on.',
+    name: 'Vantor GT', description: 'GT-class endurance racer: 1300 kg, ~550 hp front-mid V8, sequential 6-speed, slicks and a big rear wing. ABS and TC are race-legal in GT racing, so they stay on.',
     color: 0x1b5e20, accent: 0xffd600, style: 'gt3',
     // glTF body built in Blender (tools/blender/build_gt3rs_991.py); the procedural 'gt3' style is the fallback
-    model: { url: 'assets/models/gt3rs-991.glb', prefix: 'GT3RS_', brakeMaterial: 'GT3_Taillight' },
+    model: { url: 'assets/models/vantor-gt.glb', prefix: 'GT3RS_', brakeMaterial: 'GT3_Taillight' },
     body: {
       mass: 1300, cgHeight: 0.42, weightDistFront: 0.47, groundClearance: 0.07,
       dimensions: { width: 2.04, height: 1.22, length: 4.65 },
@@ -194,7 +194,7 @@ export const PRESETS = [
     aero: { dragCoefficient: 0.42, frontalArea: 2.0, liftCoefFront: -0.55, liftCoefRear: -0.85, angularDrag: 0.35 },
   }),
   makeVehicle({
-    name: 'Formula 1', description: 'Open-wheel F1-style car: ~800 kg, ~920 hp, slicks, 8-speed seamless shift and huge downforce. Grip comes with speed; slow corners need care.',
+    name: 'Formula Apex', description: 'Open-wheel single-seater: ~800 kg, ~920 hp, slicks, 8-speed seamless shift and huge downforce. Grip comes with speed; slow corners need care.',
     color: 0xd50000, accent: 0xf5f5f5, style: 'f1',
     view: { hood: [0.6, 0.43] }, // cockpit camera (y, z relative to CG): driver's eye, under the halo
     body: {
@@ -266,10 +266,10 @@ export const PRESETS = [
   }),
 ];
 
-// Senior Rotax Max / IAME X30 class kart: the same chassis as the shifter, with a 125 cc two-stroke, one gear and a centrifugal clutch
+// Senior 125 cc single-speed class kart: the same chassis as the shifter, with a 125 cc two-stroke, one gear and a centrifugal clutch
 PRESETS.push(deepMerge(PRESETS.find((p) => p.name === 'KZ Shifter Kart'), {
-  name: 'Rotax Max Senior Kart',
-  description: 'Senior Rotax Max / IAME X30 class kart (ages 15+): 125 cc water-cooled two-stroke, ~28-30 hp at 11,500 rpm, one gear with a centrifugal clutch and an electric starter, rear brake only, 165 kg with driver. Easier and more forgiving than the shifter: roughly 0-60 mph in 8.5 s from a standstill (the clutch slips while the revs build) and about 70 mph flat out with the short gearing.',
+  name: 'Rotor 125 Senior Kart',
+  description: 'Senior 125 cc single-speed class kart (ages 15+): 125 cc water-cooled two-stroke, ~28-30 hp at 11,500 rpm, one gear with a centrifugal clutch and an electric starter, rear brake only, 165 kg with driver. Easier and more forgiving than the shifter: roughly 0-60 mph in 8.5 s from a standstill (the clutch slips while the revs build) and about 70 mph flat out with the short gearing.',
   color: 0xe53935, accent: 0x111111,
   body: { mass: 165 },
   // 28-30 hp class: peak ~17.5 Nm at 10,500 rpm and a broad band up to 12,500 (tuned a touch hot, like the shifter)

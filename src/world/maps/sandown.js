@@ -1,4 +1,4 @@
-// Sandown Park kart circuit (Esher, Surrey): the 900 m Grand Prix layout, clockwise.
+// Stanmore Park kart circuit: the 900 m Grand Prix layout, clockwise.
 //
 // Traced from an overhead photo of the venue (sandown-track.js): the club and indy halves joined, a long straight past the
 // grid boxes, a long double-apex right at the far end, then back and forth through the infield to the second straight.
@@ -40,8 +40,8 @@ const onSpur = (x, z) => {
 const inBox = (x, z, b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 
 export default {
-  id: 'sandown',
-  name: 'Sandown Park (kart)',
+  id: 'stanmore',
+  name: 'Stanmore Park (kart)',
   length: LENGTH,
   size: 560,
   trackWidth: WIDTH,

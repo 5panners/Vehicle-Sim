@@ -5,7 +5,7 @@ import { kartFloodlights } from './kart.js';
 import { PADDOCK, COURSES } from '../../world/maps/sandown.js';
 
 /**
- * Sandown Park kart circuit surroundings (low-poly): the racecourse either side (bright turf between white post-and-rail
+ * Stanmore Park kart circuit surroundings (low-poly): the racecourse either side (bright turf between white post-and-rail
  * fences), the racecourse grandstand across the far turf, the paddock and clubhouse at the west end, a race-control box
  * by the line, advertising on the tyre walls, marshal posts, floodlights all round and trees beyond the rails.
  */

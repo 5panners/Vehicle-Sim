@@ -10,7 +10,7 @@ try:
         g2 = {"__file__": D + "render_sp.py", "OUT_DIR": "/tmp/sp_previews", "VIEWS": views, "RES": (1280, 720)}
         exec(compile(open(D + "render_sp.py").read(), D + "render_sp.py", 'exec'), g2)
     if export:
-        out = "/Users/paul/Documents/Game Design/Vehicle Sim/assets/models/sp300r.glb"
+        out = "/Users/paul/Documents/Game Design/Vehicle Sim/assets/models/track-prototype.glb"
         bpy.ops.object.select_all(action='DESELECT')
         for o in bpy.data.collections["SP"].objects: o.select_set(True)
         bpy.context.view_layer.objects.active = bpy.data.objects["SP_Body"]

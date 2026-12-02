@@ -1,5 +1,5 @@
 /**
- * Race start: the starting grid behind the start/finish line and the F1-style light sequence.
+ * Race start: the starting grid behind the start/finish line and the Grand Prix-style light sequence.
  *
  * Grid: slots alternate sides of the track, 8 m apart (16 m between cars on the same side), the
  * pole slot on the inside of the first corner. Each slot's painted bar is where the car's nose

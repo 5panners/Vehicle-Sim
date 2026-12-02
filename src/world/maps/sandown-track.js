@@ -1,4 +1,4 @@
-// Generated from an overhead photo of the Sandown Park kart circuit (Grand Prix layout: both halves joined), traced
+// Generated from an overhead photo of the Stanmore Park kart circuit (Grand Prix layout: both halves joined), traced
 // along the bands and scaled to the venue's published 900 m - do not edit by hand.
 // Image x -> world x, image y -> world z (seen from above: +x right, +z down the screen), points 2 m apart.
 export const LENGTH = 899.6;   // m, start/finish (after the grid boxes on the long straight) is point 0

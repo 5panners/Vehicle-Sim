@@ -8,7 +8,7 @@ import { PRESETS } from '../src/vehicles/presets.js';
 import { LapTimer } from '../src/game/LapTimer.js';
 import { BotDriver, BOT_SKILLS, collideCars } from '../src/game/BotDriver.js';
 
-const mapId = process.argv[2] || 'brands', carName = process.argv[3] || 'GT3', LAPS = +(process.argv[4] || 2);
+const mapId = process.argv[2] || 'bramley', carName = process.argv[3] || 'Vantor GT', LAPS = +(process.argv[4] || 2);
 const world = new World(MAPS[mapId]), DT = 1 / 600;
 const cfg = () => structuredClone(PRESETS.find((p) => p.name === carName));
 const start = world.track.length - 40;

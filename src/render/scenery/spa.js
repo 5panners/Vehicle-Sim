@@ -4,18 +4,18 @@ import { broadleafTree, pineTree, farTree, garageFacade, garageFronts, seatTextu
 import { TreeTiles } from './treelod.js';
 
 /**
- * Spa-Francorchamps surroundings (low-poly, modelled on reference photos):
- *  - Eau Rouge / Raidillon: the painted red and yellow tarmac run-off and the teal strip opposite
+ * Ardenne Ring surroundings (low-poly, modelled on reference photos):
+ *  - Eau Vive / La Montée: the painted red and yellow tarmac run-off and the teal strip opposite
  *  - the pit complex: two-storey garages on the right of the pit straight, the pit building and its control tower
- *  - covered stands opposite the pits and above Raidillon, scaffold stands at La Source and Les Combes
- *  - the Ardennes: dense spruce and pine forest with beech (from the map's woodland mask), pastures with farmhouses
+ *  - covered stands opposite the pits and above La Montée, scaffold stands at La Fontaine and Les Crêtes
+ *  - the forested uplands: dense spruce and pine forest with beech (from the map's woodland mask), pastures with farmhouses
  *  - advertising boards, marshal posts, brake boards, floodlights
  * Everything is placed by lap distance + lateral offset (+ = right of travel).
  */
 export function buildSpaScenery(view) {
   const { world, scene } = view, map = world.map, T = world.track, M = T.length, L = 7004;
   const C = map.corners, PIT = map.pit;
-  const rand = rng(1921);                                       // the first Belgian GP at Spa-Francorchamps
+  const rand = rng(1921);                                       // a round number
   const idx = (d) => Math.round((((d % L) + L) % L) * M / L) % M;
   const frame = (d, lat = 0) => {
     const t = T[idx(d)], x = t.x + t.rx * lat, z = t.z + t.rz * lat;
@@ -84,10 +84,10 @@ export function buildSpaScenery(view) {
     }
   }
 
-  // ============================================================ painted run-off at Eau Rouge and Raidillon
+  // ============================================================ painted run-off at Eau Vive and La Montée
   // Left of the track (outside of the compression): yellow and red lanes; right: a teal lane; both edged in white.
   {
-    const a = C['Eau Rouge'] - 150, b = C['Raidillon'] + 190, from = idx(a), to = idx(b) + (b < a ? M : 0);
+    const a = C['Eau Vive'] - 150, b = C['La Montée'] + 190, from = idx(a), to = idx(b) + (b < a ? M : 0);
     const dep = (side) => (t) => map.tarmacDepth(world, t, side);
     // ribbons need offA < offB or they are wound backwards (culled): on the left (negative offsets) the outer edge comes first
     const edge = (side, f, t) => side * (t.w / 2 + 1.3 + f * Math.max(0, dep(side)(t) - 1.3));
@@ -153,7 +153,7 @@ export function buildSpaScenery(view) {
   // ============================================================ grandstands
   const seatM = (c) => new THREE.MeshLambertMaterial({ map: seatTexture(c), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const seatMats = { red: seatM('#c2185b'), blue: seatM('#1f4e9a'), yellow: seatM('#e0a800') };
-  const bannerMat = new THREE.MeshLambertMaterial({ map: bannerTexture('SPA-FRANCORCHAMPS') });
+  const bannerMat = new THREE.MeshLambertMaterial({ map: bannerTexture('ARDENNE RING') });
   const scaffoldStand = (d0, d1, side, latFront, { rows = 9, riser = 0.55, depth = 0.95, lift = 1.8, seats = seatMats.red } = {}) => {
     const s = side, segLen = 14, n = Math.max(1, Math.round(span(d0, d1) / segLen)), len = span(d0, d1) / n;
     for (let k = 0; k < n; k++) {
@@ -203,17 +203,17 @@ export function buildSpaScenery(view) {
   };
   const outer = (c, side, base = 0) => hw(c) + Math.max(map.tarmacDepth(world, T[idx(c)], side), 6.5) + 7 + base;
   coveredStand(6960, 170, -1, h0 + 15, { rows: 14, bays: 6 });                                  // main grandstand opposite the pits
-  coveredStand(C['Raidillon'] - 90, C['Raidillon'] + 70, -1, outer(C['Raidillon'] - 10, -1, 3), { rows: 14, bays: 6, seats: seatMats.red });   // above Raidillon
-  scaffoldStand(C['La Source'] - 60, C['La Source'] + 50, -1, outer(C['La Source'], -1), { rows: 10 });                  // La Source (outside)
-  scaffoldStand(C['Les Combes'] - 80, C['Les Combes'] + 30, -1, outer(C['Les Combes'], -1), { rows: 9, seats: seatMats.yellow });
-  for (const [d0, d1, side, lat] of [[6960, 170, -1, h0 + 15], [C['Raidillon'] - 90, C['Raidillon'] + 70, -1, outer(C['Raidillon'] - 10, -1, 3)],
-    [C['La Source'] - 60, C['La Source'] + 50, -1, outer(C['La Source'], -1)], [C['Les Combes'] - 80, C['Les Combes'] + 30, -1, outer(C['Les Combes'], -1)]]) keepOut.push({ ...frame((d0 + d1 + (d1 < d0 ? L : 0)) / 2, side * (lat + 10)), r: span(d0, d1) / 2 + 24 });
+  coveredStand(C['La Montée'] - 90, C['La Montée'] + 70, -1, outer(C['La Montée'] - 10, -1, 3), { rows: 14, bays: 6, seats: seatMats.red });   // above La Montée
+  scaffoldStand(C['La Fontaine'] - 60, C['La Fontaine'] + 50, -1, outer(C['La Fontaine'], -1), { rows: 10 });                  // La Fontaine (outside)
+  scaffoldStand(C['Les Crêtes'] - 80, C['Les Crêtes'] + 30, -1, outer(C['Les Crêtes'], -1), { rows: 9, seats: seatMats.yellow });
+  for (const [d0, d1, side, lat] of [[6960, 170, -1, h0 + 15], [C['La Montée'] - 90, C['La Montée'] + 70, -1, outer(C['La Montée'] - 10, -1, 3)],
+    [C['La Fontaine'] - 60, C['La Fontaine'] + 50, -1, outer(C['La Fontaine'], -1)], [C['Les Crêtes'] - 80, C['Les Crêtes'] + 30, -1, outer(C['Les Crêtes'], -1)]]) keepOut.push({ ...frame((d0 + d1 + (d1 < d0 ? L : 0)) / 2, side * (lat + 10)), r: span(d0, d1) / 2 + 24 });
 
   // ============================================================ advertising boards, marshal posts, brake boards, lights
-  const WORDS = [['SPA-FRANCORCHAMPS', '#111', '#fff'], ['ARDENNES', '#0b3d7a', '#fff'], ['BELGIQUE', '#c62828', '#fff'], ['LIÈGE', '#e8e8e8', '#0b3d7a'], ['STAVELOT', '#1b5e20', '#fff'], ['FRANCORCHAMPS', '#7a1020', '#fff']];
+  const WORDS = [['ARDENNE RING', '#111', '#fff'], ['ARDENNE', '#0b3d7a', '#fff'], ['HAUTES TERRES', '#c62828', '#fff'], ['LIÈGE', '#e8e8e8', '#0b3d7a'], ['STAVENNE', '#1b5e20', '#fff'], ['COURSES', '#7a1020', '#fff']];
   const ads = WORDS.map(([t, bg, fg]) => { const x = bannerTexture(t, { bg, fg, w: 512, h: 96 }); x.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshLambertMaterial({ map: x }); });
   let ak = 0;
-  for (const [a, b, side] of [[6980, 380, -1], [C['La Source'] + 80, C['La Source'] + 420, -1], [C['Eau Rouge'] - 100, C['Raidillon'] + 80, 1], [1500, 2350, -1], [C['Bus Stop'] - 120, C['Bus Stop'] + 60, 1], [6300, 6700, -1]]) {
+  for (const [a, b, side] of [[6980, 380, -1], [C['La Fontaine'] + 80, C['La Fontaine'] + 420, -1], [C['Eau Vive'] - 100, C['La Montée'] + 80, 1], [1500, 2350, -1], [C['Dernière Chicane'] - 120, C['Dernière Chicane'] + 60, 1], [6300, 6700, -1]]) {
     for (let d = a; span(a, d) < span(a, b); d += 8) {
       const dd = ((d % L) + L) % L, off = hw(dd) + (T[idx(dd)].kerb ? 1.95 : 0.9) + Math.max(0, map.barrierOffset(world, T[idx(dd)], side) - 1.0), f = frame(dd, side * off);
       if (frame(dd, side * (off + 4)).y < -40 || (side > 0 && inRange(dd, PIT.from - 10, PIT.to + 10))) continue;
@@ -221,11 +221,11 @@ export function buildSpaScenery(view) {
       m.position.set(f.x, f.y + 1.55, f.z); m.rotation.y = Math.atan2(-side * f.t.rx, -side * f.t.rz); group.add(m);
     }
   }
-  for (const [d, side] of [[C['La Source'] + 70, -1], [C['Eau Rouge'] + 40, -1], [C['Les Combes'] + 70, -1], [C['Rivage'] - 20, -1], [C['Pouhon'] + 30, -1], [C['Fagnes'] - 40, 1], [C['Stavelot'] + 40, 1], [C['Blanchimont'] - 60, 1], [C['Bus Stop'] - 70, -1]]) {
+  for (const [d, side] of [[C['La Fontaine'] + 70, -1], [C['Eau Vive'] + 40, -1], [C['Les Crêtes'] + 70, -1], [C['Rivière'] - 20, -1], [C['Pouleau'] + 30, -1], [C['Fanges'] - 40, 1], [C['Stavenne'] + 40, 1], [C['Blancmont'] - 60, 1], [C['Dernière Chicane'] - 70, -1]]) {
     const f = frame(d, side * (hw(d) + map.barrierOffset(world, T[idx(d)], side) + 2.5));
     box(1.6, 2.6, 1.6, mat.orange, f.x, f.y - 0.1, f.z, f.yaw); box(1.9, 0.25, 1.9, mat.dark, f.x, f.y + 2.5, f.z, f.yaw);       // marshal post
   }
-  for (const [c, side] of [[C['La Source'], -1], [C['Les Combes'], -1], [C['Bus Stop'], -1]]) {                                  // 150 / 100 / 50 brake boards
+  for (const [c, side] of [[C['La Fontaine'], -1], [C['Les Crêtes'], -1], [C['Dernière Chicane'], -1]]) {                                  // 150 / 100 / 50 brake boards
     for (const [k, m] of [[3, 150], [2, 100], [1, 50]]) {
       const f = frame(c - m - 12, side * (hw(c - m) + 3.4));
       const tex = bannerTexture(String(m), { bg: '#f1f1ec', fg: '#111', w: 128, h: 96 }); tex.colorSpace = THREE.SRGBColorSpace;

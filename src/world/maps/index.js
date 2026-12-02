@@ -6,6 +6,7 @@ import kart from './kart.js';
 import city from './city.js';
 import amalfi from './amalfi.js';
 import sandown from './sandown.js';
+import barcelona from './barcelona.js';
 
-export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [amalfi.id]: amalfi, [sandown.id]: sandown };
-export const DEFAULT_MAP = 'brands';
+export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [amalfi.id]: amalfi, [sandown.id]: sandown, [barcelona.id]: barcelona };
+export const DEFAULT_MAP = 'bramley';

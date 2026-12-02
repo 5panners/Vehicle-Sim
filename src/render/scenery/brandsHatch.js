@@ -7,12 +7,12 @@ import { lighting } from '../lighting.js';
 import { Workshops } from './workshop.js';
 
 /**
- * Brands Hatch surroundings (low-poly, modelled on reference photos):
+ * Bramley Heath surroundings (low-poly, modelled on reference photos):
  *  - pit lane, two-storey garages (glazed upper floor, red fascia, roller doors), paddock
  *  - race control tower with the red drum top, white multi-storey hospitality/media block
- *  - scaffold grandstands with red seats + banners (Brabham Straight, Paddock Hill, Druids),
- *    covered blue-seat stand at Clark Curve, red hospitality barns in the infield
- *  - advertising bridge over Hailwood Hill, footbridges, floodlight masts, ad boards,
+ *  - scaffold grandstands with red seats + banners (Brabourne Straight, Paddock Drop, Oakhill),
+ *    covered blue-seat stand at Clarion Curve, red hospitality barns in the infield
+ *  - advertising bridge over Hallowood Hill, footbridges, floodlight masts, ad boards,
  *    marshal posts, 3/2/1 brake boards, green-painted run-off strips
  *  - broadleaf woodland (oak/beech/ash, silver birch, bare spring trees, a few pines) in
  *    culling-friendly tiles; West Kingsdown housing; the M20; a grass car park.
@@ -91,7 +91,7 @@ export function buildBrandsScenery(view) {
   }
   view._ribbon({ offA: (t) => t.w / 2 + 15.5, offB: (t) => t.w / 2 + 21, yOff: 0.06, cols: 3, mat: lam(0x9c9a94, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), from: idx(PIT.from), to: idx(PIT.to) + M });
   const tarmac = lam(0x55575a, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  view._ribbon({ offA: (t) => -(t.w / 2 + Math.max(1.3, map.tarmacDepth(world, t, -1))), offB: (t) => -(t.w / 2 + 1.25), yOff: 0.09, cols: 12, step: 1, mat: tarmac, from: idx(C.Clearways - 60), to: idx(C.Clearways + 90) });
+  view._ribbon({ offA: (t) => -(t.w / 2 + Math.max(1.3, map.tarmacDepth(world, t, -1))), offB: (t) => -(t.w / 2 + 1.25), yOff: 0.09, cols: 12, step: 1, mat: tarmac, from: idx(C.Longsweep - 60), to: idx(C.Longsweep + 90) });
   // green-painted run-off beside the kerbs (as in the photos)
   const kerb = (t) => t.kerb;
   view._ribbon({ offA: (t) => t.w / 2 + 1.2, offB: (t) => t.w / 2 + 3.4, yOff: 0.045, mat: mat.green, filter: (t) => t.kerb && !t.noKerbR });
@@ -148,7 +148,7 @@ export function buildBrandsScenery(view) {
     box(0.15, 6, 0.15, mat.white, f.x, y + 23, f.z); solid(f.x, f.z, 9, 9, f.yaw, 20);
   }
   // paddock service road behind the garages (on the shelf), with team trucks parked along it;
-  // beyond it the ground falls away to Cooper Straight, which stays clear
+  // beyond it the ground falls away to Cooperage Straight, which stays clear
   view._ribbon({ offA: (t) => t.w / 2 + 36.3, offB: (t) => t.w / 2 + 44, yOff: 0.06, cols: 3, mat: lam(0x6f7174, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), from: idx(gFrom), to: idx(gTo) + M });
   const teamCols = [0xc62828, 0x1565c0, 0xf9a825, 0x2e7d32, 0x212121, 0xffffff, 0x6a1b9a];
   for (let d = gFrom + 20, k = 0; span(gFrom, d) < span(gFrom, gTo) - 20; d += 21, k++) {
@@ -173,7 +173,7 @@ export function buildBrandsScenery(view) {
 
   // ============================================================ grandstands
   const seatMats = { red: new THREE.MeshLambertMaterial({ map: seatTexture('#c2185b') }), blue: new THREE.MeshLambertMaterial({ map: seatTexture('#1f4e9a') }) };
-  const bannerMat = new THREE.MeshLambertMaterial({ map: bannerTexture('BRANDS HATCH  ·  MOTOR RACING CIRCUIT') });
+  const bannerMat = new THREE.MeshLambertMaterial({ map: bannerTexture('BRAMLEY HEATH  ·  MOTOR RACING CIRCUIT') });
   /** scaffold grandstand: steel legs, raked seating rows (seat texture), banner on the front, rear fence */
   const scaffoldStand = (d0, d1, side, latFront, { rows = 9, riser = 0.55, depth = 0.95, lift = 1.8, seats = seatMats.red } = {}) => {
     const s = side, segLen = 14, n = Math.max(1, Math.round(span(d0, d1) / segLen)), len = span(d0, d1) / n;
@@ -223,15 +223,15 @@ export function buildBrandsScenery(view) {
       solid(f.x, f.z, rows * depth + 1, len, f.yaw, rH - base);
     }
   };
-  scaffoldStand(3700, 3895, -1, h0 + 11, { rows: 12 });                                                            // Brabham Straight
-  scaffoldStand(C['Paddock Hill Bend'] - 70, C['Paddock Hill Bend'] + 15, -1, hw(C['Paddock Hill Bend']) + 44, { rows: 10 }); // Paddock Hill (outside)
-  scaffoldStand(C.Druids - 45, C.Druids + 35, -1, hw(C.Druids) + 33, { rows: 8 });                                // Druids
-  coveredStand(C['Clark Curve'] - 60, C['Clark Curve'] + 100, -1, hw(C['Clark Curve']) + 26, { bays: 5 });          // Clark Curve
-  for (const [d0, d1, lat] of [[3700, 3895, h0 + 11], [C['Clark Curve'] - 60, C['Clark Curve'] + 100, hw(C['Clark Curve']) + 26]]) keepOut.push({ ...frame((d0 + d1 + (d1 < d0 ? L : 0)) / 2, -(lat + 10)), r: span(d0, d1) / 2 + 20 });
+  scaffoldStand(3700, 3895, -1, h0 + 11, { rows: 12 });                                                            // Brabourne Straight
+  scaffoldStand(C['Paddock Drop'] - 70, C['Paddock Drop'] + 15, -1, hw(C['Paddock Drop']) + 44, { rows: 10 }); // Paddock Drop (outside)
+  scaffoldStand(C.Oakhill - 45, C.Oakhill + 35, -1, hw(C.Oakhill) + 33, { rows: 8 });                                // Oakhill
+  coveredStand(C['Clarion Curve'] - 60, C['Clarion Curve'] + 100, -1, hw(C['Clarion Curve']) + 26, { bays: 5 });          // Clarion Curve
+  for (const [d0, d1, lat] of [[3700, 3895, h0 + 11], [C['Clarion Curve'] - 60, C['Clarion Curve'] + 100, hw(C['Clarion Curve']) + 26]]) keepOut.push({ ...frame((d0 + d1 + (d1 < d0 ? L : 0)) / 2, -(lat + 10)), r: span(d0, d1) / 2 + 20 });
 
-  // ============================================================ Hailwoods, Kentagon, red barns
+  // ============================================================ Hilltop, Hexagon Bar, red barns
   {
-    const f = frame(C['Paddock Hill Bend'] + 260, -(hw(C['Paddock Hill Bend']) + 62));
+    const f = frame(C['Paddock Drop'] + 260, -(hw(C['Paddock Drop']) + 62));
     box(26, 7, 16, mat.brick, f.x, f.y, f.z, f.yaw + 0.3); box(28, 1, 18, mat.dark, f.x, f.y + 7, f.z, f.yaw + 0.3); solid(f.x, f.z, 26, 16, f.yaw + 0.3, 8);
     const s = labelSprite('HAILWOODS', { scale: 1.6 }); s.position.set(f.x, f.y + 9.5, f.z); group.add(s);
   }
@@ -240,10 +240,10 @@ export function buildBrandsScenery(view) {
     const k = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 8, 8), mat.concrete); k.position.set(f.x, f.y + 4, f.z); k.castShadow = true; group.add(k);
     const r = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 14.5, 1, 8), mat.dark); r.position.set(f.x, f.y + 8.5, f.z); group.add(r); solid(f.x, f.z, 24, 24, 0, 9);
   }
-  // red hospitality barns (gabled) in the infield off Cooper Straight
+  // red hospitality barns (gabled) in the infield off Cooperage Straight
   const gable = new THREE.CylinderGeometry(1, 1, 1, 3); gable.rotateZ(Math.PI / 2); gable.rotateX(Math.PI / 2); gable.translate(0, 0.25, 0);
   let barns = 0;
-  for (let d = C['Graham Hill Bend'] + 60; d < C.Surtees - 40 && barns < 4; d += 45) {
+  for (let d = C['Graves Bend'] + 60; d < C.Summit - 40 && barns < 4; d += 45) {
     const f = frame(d, hw(d) + 34 + (barns % 2) * 6);
     if (!free(f.x, f.z, 14)) continue;
     box(11, 4.5, 20, mat.barn, f.x, f.y, f.z, f.yaw + 0.15);
@@ -264,9 +264,9 @@ export function buildBrandsScenery(view) {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(2 * w - 4, 2.2), tex); p.position.set(f.x - f.t.tx * 1.6, ty - 0.4, f.z - f.t.tz * 1.6); p.rotation.y = yaw + Math.PI; group.add(p);
     }
   };
-  bridge(C.Druids - 75, { banner: 'BRANDS HATCH  ·  KENT' });     // the advertising bridge at the top of Hailwood Hill
-  bridge(C["Pilgrim's Drop"] - 150);
-  bridge(C["Sheene's"] + 110);
+  bridge(C.Oakhill - 75, { banner: 'BRAMLEY HEATH  ·  KENT' });     // the advertising bridge at the top of Hallowood Hill
+  bridge(C["Wayfarer's Drop"] - 150);
+  bridge(C["Sheldon's"] + 110);
 
   // ============================================================ floodlights, ad boards, marshal posts, brake boards
   // the masts light up after dusk: glowing heads, and a soft pool of light on the tarmac under each (painted, so it costs nothing)
@@ -294,7 +294,7 @@ export function buildBrandsScenery(view) {
     for (const p of pools) p.visible = dk > 0.02;
     for (const g of glows) g.visible = dk > 0.02;
   });
-  const ads = ['MOTORSPORT TV', 'RACE DAY', 'RADIO BRANDS 87.7', 'BRANDS HATCH', 'THE MOST POWERFUL LAP IN KENT'];
+  const ads = ['MOTORSPORT TV', 'RACE DAY', 'RADIO BRANDS 87.7', 'BRAMLEY HEATH', 'THE MOST POWERFUL LAP IN KENT'];
   const adMats = ads.map((t) => new THREE.MeshLambertMaterial({ map: bannerTexture(t) }));
   const boardTex = {};
   const board = (n) => boardTex[n] || (boardTex[n] = (() => {
@@ -316,7 +316,7 @@ export function buildBrandsScenery(view) {
       const m = new THREE.Mesh(PLANE, adMats[adI++ % adMats.length]); m.scale.set(7, 1.3, 1); m.position.set(a.x, a.y + 1.3, a.z); m.rotation.y = Math.atan2(-outside * a.t.rx, -outside * a.t.rz); group.add(m);
       box(7, 0.05, 0.05, mat.dark, a.x, a.y + 0.6, a.z, a.yaw + Math.PI / 2);
     }
-    if (['Paddock Hill Bend', 'Druids', 'Hawthorn Bend', 'Westfield Bend', 'Clearways', 'Surtees'].includes(name)) {
+    if (['Paddock Drop', 'Oakhill', 'Thornfield Bend', 'Westmoor Bend', 'Longsweep', 'Summit'].includes(name)) {
       for (const n of [3, 2, 1]) {
         const b = frame(d - 70 - n * 30, outside * (frame(d - 70 - n * 30).t.w / 2 + 3.6));
         box(0.1, 1.2, 0.1, mat.dark, b.x, b.y, b.z, b.yaw);
@@ -344,7 +344,7 @@ export function buildBrandsScenery(view) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S = new THREE.Vector3();
   const cars = [], CAR_COLS = [0xffffff, 0x111111, 0x9e9e9e, 0xc62828, 0x1565c0, 0x455a64, 0xf5f5f5, 0x2e7d32];
   if (mw) for (let k = 0; k < 40; k++) { const a = -mw.len + rand() * 2 * mw.len, lane = (rand() < 0.5 ? -1 : 1) * (3 + Math.floor(rand() * 3) * 3.6); cars.push([mw.ox + mw.dx * a + mw.dz * lane, mw.oz + mw.dz * a - mw.dx * lane, Math.atan2(mw.dx, mw.dz) + (lane > 0 ? Math.PI : 0)]); }
-  for (let d = 3560; d < 3700; d += 7) for (let row = 0; row < 6; row++) { // grass car park off Clark Curve
+  for (let d = 3560; d < 3700; d += 7) for (let row = 0; row < 6; row++) { // grass car park off Clarion Curve
     if (rand() < 0.25) continue;
     const f = frame(d, -(hw(d) + 50 + row * 9));
     if (free(f.x, f.z, 1)) cars.push([f.x, f.z, f.yaw + Math.PI / 2]);
