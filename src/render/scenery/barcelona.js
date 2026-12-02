@@ -156,10 +156,43 @@ export function buildBarcelonaScenery(view) {
     const ucx = (a0 + a1) / 2, vcx = (b0 + b1) / 2;
     return { cx: cx + ax * ucx - az * vcx, cz: cz + az * ucx + ax * vcx, ax, az, len: a1 - a0, dep: b1 - b0 };
   };
+  /** the outline's edges that face the track (outward normal toward it), for walls of curved or L-shaped buildings */
+  const polyArea = (pts) => 0.5 * pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const trackEdges = (pts) => {
+    const sgn = Math.sign(polyArea(pts)) || 1, out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const A = pts[i], B = pts[(i + 1) % pts.length], dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz); if (len < 1.5) continue;
+      const nx = (dz / len) * sgn, nz = (-dx / len) * sgn, mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;       // outward normal (area sign tells the winding)
+      if (world.trackInfo(mx + nx * 8, mz + nz * 8).dist >= world.trackInfo(mx - nx * 8, mz - nz * 8).dist) continue;
+      out.push({ ax: A[0], az: A[1], bx: B[0], bz: B[1], mx, mz, len, nx, nz, yaw: Math.atan2(dx, dz), face: Math.atan2(nx, nz) });
+    }
+    return out;
+  };
+  const extrude = (pts, base, h, wallMat, roofMat) => {
+    const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base, 0); g.clearGroups();
+    const m = new THREE.Mesh(g, wallMat); m.castShadow = true; m.receiveShadow = true; group.add(m);
+    const rg = new THREE.ShapeGeometry(shape); rg.rotateX(-Math.PI / 2); rg.translate(0, base + h + 0.02, 0);
+    const rm = new THREE.Mesh(rg, roofMat); rm.receiveShadow = true; group.add(rm);
+  };
   const COVERED = new Set(['Graderia principal']);              // the main grandstand is the covered one
   const standBack = lam(0x5d646c, { map: view.detail });
   for (const s of STANDS) {
     const r = rect(s.pts); if (r.len < 6 || r.dep < 4) continue;
+    if (s.pts.length > 5) {                             // a curved or irregular stand: build it on its own outline, not on a bounding rectangle
+      let lo = Infinity; for (const [x, z] of s.pts) lo = Math.min(lo, gy(x, z)); lo -= 0.3;
+      const H = Math.max(6, Math.min(14, r.dep * 0.16));
+      extrude(s.pts, lo, H, standBack, mat.concrete);
+      for (const e of trackEdges(s.pts)) {
+        const hh = H * 0.62, y = lo + H - hh;
+        plane(e.len - 0.4, hh, crowdMat, e.mx + e.nx * 0.1, y, e.mz + e.nz * 0.1, e.face, (e.len - 0.4) / 9);
+        box(0.12, 1.1, e.len, mat.steel, e.mx + e.nx * 0.2, lo + 1.0, e.mz + e.nz * 0.2, e.yaw);
+        if (COVERED.has(s.name)) box(5, 0.5, e.len + 1, mat.roof, e.mx + e.nx * 1.5, lo + H + 4, e.mz + e.nz * 1.5, e.yaw);
+      }
+      solidPoly(s.pts, H);
+      keepOut.push({ x: r.cx, z: r.cz, r: Math.hypot(r.len, r.dep) / 2 + 4 });
+      continue;
+    }
     // the front faces the track: test both long sides
     const px = -r.az, pz = r.ax;                     // perpendicular to the length
     const dA = world.trackInfo(r.cx + px * r.dep, r.cz + pz * r.dep).dist, dB = world.trackInfo(r.cx - px * r.dep, r.cz - pz * r.dep).dist;
@@ -186,13 +219,6 @@ export function buildBarcelonaScenery(view) {
   }
 
   // ============================================================ buildings (the map's outlines); the pit building and the bridge are special
-  const extrude = (pts, base, h, wallMat, roofMat) => {
-    const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, base, 0); g.clearGroups();
-    const m = new THREE.Mesh(g, wallMat); m.castShadow = true; m.receiveShadow = true; group.add(m);
-    const rg = new THREE.ShapeGeometry(shape); rg.rotateX(-Math.PI / 2); rg.translate(0, base + h + 0.02, 0);
-    const rm = new THREE.Mesh(rg, roofMat); rm.receiveShadow = true; group.add(rm);
-  };
   const wallMats = [lam(0xe9e6df, { map: view.detail }), lam(0xd4d7da, { map: view.detail }), lam(0xc9c2b4, { map: view.detail }), lam(0xeeeeea)];
   const roofMats = [lam(0x8a9097), lam(0x6f7a85), lam(0xa9aaa4), lam(0x9c5b45)];
   let pitBuilding = null, bridgeBuilding = null;
@@ -208,32 +234,36 @@ export function buildBarcelonaScenery(view) {
     if (ti.index >= 0 && ti.dist < 220) solidPoly(b.pts, h);
     keepOut.push({ x: r.cx, z: r.cz, r: Math.hypot(r.len, r.dep) / 2 + 3 });
   }
-  // the pit building: three storeys, garages at the bottom, glass above, a deep roof over the pit lane side
+  // the pit building: built on its mapped outline (an irregular 25-point shape, not a rectangle), garages along every face toward the pit lane
   if (pitBuilding) {
     const { r, pts } = pitBuilding;
-    const px = -r.az, pz = r.ax;
-    const dA = world.trackInfo(r.cx + px * r.dep, r.cz + pz * r.dep).dist, dB = world.trackInfo(r.cx - px * r.dep, r.cz - pz * r.dep).dist;
-    const fx = dA < dB ? px : -px, fz = dA < dB ? pz : -pz, yaw = Math.atan2(r.ax, r.az), faceYaw = Math.atan2(fx, fz);
     let base = Infinity; for (const [x, z] of pts) base = Math.min(base, gy(x, z)); base -= 0.2;
-    box(r.dep, 14, r.len, mat.white, r.cx, base, r.cz, yaw);
-    const fxp = r.cx + fx * (r.dep / 2 + 0.06), fzp = r.cz + fz * (r.dep / 2 + 0.06);
+    extrude(pts, base, 14, mat.white, mat.roof);
     const facade = lam(0xffffff, { map: (() => { const t = garageFacade(1); t.wrapS = THREE.RepeatWrapping; return t; })(), ...poly(2) });
-    plane(r.len - 1, 4.6, facade, fxp, base + 0.2, fzp, faceYaw, (r.len - 1) / 6.5);                      // garage doors
-    box(0.3, 8, r.len - 1, mat.glass, fxp - fx * 0.1, base + 5.2, fzp - fz * 0.1, yaw);                     // glazed upper floors
-    for (const y of [5, 9.2]) box(1.4, 0.35, r.len, mat.white, fxp + fx * 0.6, base + y, fzp + fz * 0.6, yaw);   // floor slabs / balconies
-    box(r.dep + 7, 0.6, r.len + 2, mat.roof, r.cx + fx * 3.5, base + 14, r.cz + fz * 3.5, yaw);            // roof, overhanging the lane side
-    // a row of team colours across the garages
     const team = [0xc8102e, 0x00a19a, 0xff8000, 0x1e41ff, 0x2b2b2b, 0x005aff, 0xffffff, 0x229971, 0xb6babd, 0x6cd3bf];
-    for (let k = 0; k < 10; k++) { const u = -r.len / 2 + (k + 0.5) * r.len / 10; box(r.len / 10 - 1, 0.7, 0.2, lam(team[k]), fxp + fx * 0.12 + r.ax * u, base + 4.6, fzp + fz * 0.12 + r.az * u, yaw); }
+    let tk = 0;
+    for (const e of trackEdges(pts)) {
+      if (e.len < 6) continue;
+      const fx = e.mx + e.nx * 0.06, fz = e.mz + e.nz * 0.06;
+      plane(e.len - 0.6, 4.6, facade, fx, base + 0.2, fz, e.face, (e.len - 0.6) / 6.5);                      // garage doors
+      box(0.3, 8, e.len - 0.6, mat.glass, fx - e.nx * 0.05, base + 5.2, fz - e.nz * 0.05, e.yaw);              // glazed upper floors
+      for (const y of [5, 9.2]) box(1.4, 0.35, e.len, mat.white, fx + e.nx * 0.6, base + y, fz + e.nz * 0.6, e.yaw);   // floor slabs / balconies
+      box(7, 0.6, e.len + 1, mat.roof, e.mx + e.nx * 3.5, base + 14, e.mz + e.nz * 3.5, e.yaw);              // roof overhanging the lane side
+      const n = Math.max(1, Math.floor(e.len / 14));
+      for (let k = 0; k < n; k++) { const u = (k + 0.5) / n - 0.5; box(e.len / n - 1, 0.7, 0.2, lam(team[tk++ % team.length]), fx + e.nx * 0.12 + Math.sin(e.yaw) * u * e.len, base + 4.6, fz + e.nz * 0.12 + Math.cos(e.yaw) * u * e.len, e.yaw); }
+    }
     solidPoly(pts, 14);
     keepOut.push({ x: r.cx, z: r.cz, r: Math.hypot(r.len, r.dep) / 2 + 6 });
-    // the paddock behind: team trucks and hospitality units in rows
-    for (let row = 0; row < 3; row++) for (let k = 0; k < 9; k++) {
-      const u = -r.len / 2 + 8 + k * (r.len - 16) / 8, back = r.dep / 2 + 14 + row * 16, x = r.cx - fx * back + r.ax * u, z = r.cz - fz * back + r.az * u;
-      if (paintClass(x, z) === 3 || world.trackInfo(x, z).dist < 25) continue;
-      const c = team[(k + row * 3) % team.length];
-      box(2.55, 4, 15, lam(c), x, gy(x, z) - 0.1, z, yaw + Math.PI / 2 * (row === 2 ? 0 : 1));
-      keepOut.push({ x, z, r: 9 });
+    // the paddock behind: team trucks and hospitality units, on open ground 15-55 m from the building and clear of the circuit
+    const inside = (x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const A = pts[i], B = pts[j]; if ((A[1] > z) !== (B[1] > z) && x < (B[0] - A[0]) * (z - A[1]) / (B[1] - A[1]) + A[0]) c = !c; } return c; };
+    const edgeDist = (x, z) => { let m = 1e9; for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], dx = B[0] - A[0], dz = B[1] - A[1], u = Math.max(0, Math.min(1, ((x - A[0]) * dx + (z - A[1]) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - A[0] - dx * u, z - A[1] - dz * u)); } return m; };
+    const yawB = Math.atan2(r.ax, r.az); let placed = 0;
+    for (let gx = r.cx - r.len; gx <= r.cx + r.len && placed < 40; gx += 17) for (let gz = r.cz - r.len; gz <= r.cz + r.len && placed < 40; gz += 21) {
+      const x = gx + (placed % 3) * 2, z = gz;
+      if (inside(x, z) || edgeDist(x, z) < 14 || edgeDist(x, z) > 60 || world.trackInfo(x, z).dist < 45 || paintClass(x, z) === 3) continue;
+      if (keepOut.some((k) => (k.x - x) ** 2 + (k.z - z) ** 2 < k.r * k.r * 0.5)) continue;
+      box(2.55, 4, 15, lam(team[placed % team.length]), x, gy(x, z) - 0.1, z, yawB + (placed % 2 ? Math.PI / 2 : 0));
+      keepOut.push({ x, z, r: 9 }); placed++;
     }
   }
   // the hospitality bridge over the back straight: a glazed box on legs, red roof, banner across the track
