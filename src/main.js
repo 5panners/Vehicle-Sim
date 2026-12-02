@@ -295,12 +295,12 @@ class App {
   /** V: switch to the Follow camera and move on to the next car */
   cycleFollow() {
     const list = this.followList();
-    if (list.length < 2) { this.hud.showToast('Follow camera: start a race with opponents (O) to follow other cars', 2200); return; }
+    if (list.length < 2) { this.hud.showToast('Follow camera: start a race with opponents (O) to follow other vehicles', 2200); return; }
     if (this.rig.modeName !== 'Follow') this._preFollow = this.rig.modeName;
     this.followIdx = this.rig.modeName === 'Follow' ? ((this.followIdx || 0) + 1) % list.length : (this.followIdx || 0) % list.length;
     this.rig.setMode('Follow');
     const c = list[this.followIdx];
-    this.hud.showToast(`Following ${c.isPlayer ? 'your car' : c.name}`, 1400);
+    this.hud.showToast(`Following ${c.isPlayer ? 'your vehicle' : c.name}`, 1400);
   }
 
   // ------------------------------------------------------------------ frame
@@ -319,7 +319,7 @@ class App {
     const paused = (this.menu.isOpen && !online) || !this.started;   // an online race can't pause: the others keep driving
     this.audio.setPaused(paused);
     if (!paused) {
-      if (inp.pressed.camera) { this.rig.next(); const fl = this.followList()[(this.followIdx || 0) % this.followList().length]; this.hud.showToast(this.rig.modeName === 'Follow' ? `Camera: Follow · ${fl.isPlayer ? 'your car' : fl.name} (V: next car)` : `Camera: ${this.rig.modeName}`, 1200); }
+      if (inp.pressed.camera) { this.rig.next(); const fl = this.followList()[(this.followIdx || 0) % this.followList().length]; this.hud.showToast(this.rig.modeName === 'Follow' ? `Camera: Follow · ${fl.isPlayer ? 'your vehicle' : fl.name} (V: next vehicle)` : `Camera: ${this.rig.modeName}`, 1200); }
       if (inp.pressed.telemetry) this.hud.toggleTelemetry();
       if (inp.pressed.reset) { const yaw = this.currentYaw(), back = 3;   // upright again, a few metres back so you aren't left in the wall
         this.placeCar(v.body.position.x - Math.sin(yaw) * back, v.body.position.z - Math.cos(yaw) * back, yaw); this.hud.drift.combo = 0; this.hud.drift.active = false; }

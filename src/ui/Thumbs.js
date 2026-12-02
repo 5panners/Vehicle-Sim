@@ -63,10 +63,14 @@ function makeStudio() {
   return { renderer, scene, camera, floor };
 }
 
-/** a picture (data URL) of preset i, three-quarter front view; resolves once its model has loaded */
-export function carShot(app, i) {
-  if (carShots.has(i)) return carShots.get(i);
-  const job = (async () => {
+const FRAMES = 36;
+const frameJobs = new Map();
+let queue = Promise.resolve();
+
+/** the pictures of preset i turning once round on the spot (data URLs, frame 0 is the three-quarter front view); built the first time it is asked for */
+export function carFrames(app, i) {
+  if (frameJobs.has(i)) return frameJobs.get(i);
+  const job = (queue = queue.then(async () => {
     const cfg = structuredClone(PRESETS[i]);
     if (cfg.model?.url) await loadModel(cfg.model.url).catch(() => null);
     studio ??= makeStudio();
@@ -83,16 +87,30 @@ export function carShot(app, i) {
     floor.scale.set(Math.max(L, W) * 0.62, Math.max(L, W) * 0.62, 1);
     const d = Math.max(L * 1.55, 3.2);
     camera.position.set(-d * 0.72, d * 0.34 + H * 0.2, d * 0.78); camera.lookAt(0, H * 0.42, L * 0.02); camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
-    const url = renderer.domElement.toDataURL('image/png');
+    const urls = [];
+    for (let f = 0; f < FRAMES; f++) {
+      view.group.rotation.y = (f / FRAMES) * Math.PI * 2;
+      renderer.render(scene, camera);
+      urls.push(renderer.domElement.toDataURL('image/png'));
+      if (f === 0) carShots.set(i, Promise.resolve(urls[0]));
+      await new Promise((r) => setTimeout(r, 0));
+    }
     scene.remove(view.group, view.blob, view.pool);
-    return url;
-  })();
-  carShots.set(i, job);
+    return urls;
+  }).catch(() => []));
+  frameJobs.set(i, job);
   return job;
+}
+
+/** a still picture (data URL) of preset i: the first turntable frame, built on its own so the cards fill in quickly */
+export function carShot(app, i) {
+  if (carShots.has(i)) return carShots.get(i);
+  const p = (async () => { carFrames(app, i); return (await frameJobs.get(i))[0]; })();
+  carShots.set(i, p);
+  return p;
 }
 
 /** the car's class, for its card */
 export function carClass(cfg) {
-  return { proto: 'Prototype', cigar: cfg.engine?.cylinders >= 8 ? 'Classic GP' : 'Roadster', gt3: 'GT', f1: 'Single-seater', kart: 'Kart' }[cfg.style] ?? 'Car';
+  return { proto: 'Prototype', cigar: cfg.engine?.cylinders >= 8 ? 'Classic GP' : 'Roadster', gt3: 'GT', f1: 'Single-seater', kart: 'Kart' }[cfg.style] ?? 'Vehicle';
 }

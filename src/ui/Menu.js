@@ -4,7 +4,7 @@ import { MAX_OPPONENTS } from '../game/Race.js';
 import { MAX_SLOTS, SLOT_KINDS, NET_RATES } from '../net/Multiplayer.js';
 import { BROKERS } from '../net/Relay.js';
 import { FLOW_OPTIONS } from '../render/Graphics.js';
-import { trackThumb, trackFacts, carShot, carClass } from './Thumbs.js';
+import { trackThumb, trackFacts, carShot, carFrames, carClass } from './Thumbs.js';
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -31,9 +31,9 @@ const TRACK_INFO = {
 
 /** the pages that set up a race: each one a single selection, all sharing one start bar */
 const RACE_PAGES = ['track', 'vehicle', 'race', 'online'];
-const NEXT_PAGE = { track: ['vehicle', 'Car'], vehicle: ['race', 'Race'] };
+const NEXT_PAGE = { track: ['vehicle', 'Vehicle'], vehicle: ['race', 'Race'] };
 
-const TABS = [['track', 'Track'], ['vehicle', 'Car'], ['race', 'Race'], ['online', 'Online'], ['ai', 'Bot AI'], ['audio', 'Audio'], ['graphics', 'Graphics'], ['controls', 'Controls']];
+const TABS = [['track', 'Track'], ['vehicle', 'Vehicle'], ['race', 'Race'], ['online', 'Online'], ['ai', 'Bot AI'], ['audio', 'Audio'], ['graphics', 'Graphics'], ['controls', 'Controls']];
 
 /** rough peak power from the torque curve (no boost), in hp */
 const peakHp = (cfg) => Math.round(Math.max(...cfg.engine.torqueCurve.map(([rpm, nm]) => (nm * rpm) / 9549)) * 1.341 * (1 + (cfg.engine.turbo?.maxBoost || 0)));
@@ -136,7 +136,7 @@ export class Menu {
       h('div', { class: 'row' }, h('label', {}, 'Direct link'), select(t.direct ? 'on' : 'off', [['on', 'On (fallback: relay)'], ['off', 'Off (relay only)']], (v) => net.setTune('direct', v === 'on')),
         h('span', { class: 'hint' }, 'Joining players connect straight to the host (WebRTC): one trip instead of two through the relay, and a lost update never holds up the next. If a network blocks it, the relay carries on.')),
       h('div', { class: 'row' }, h('label', {}, 'Update rate'), select(t.rate, NET_RATES.map((r) => [r, `${r} a second`]), (v) => net.setTune('rate', +v)),
-        h('span', { class: 'hint' }, 'How often your car is sent. Higher is smoother and fresher. Over a direct link it is used in full; the relays cap it (test.mosquitto.org at 22, broker.emqx.io at 8).')),
+        h('span', { class: 'hint' }, 'How often your vehicle is sent. Higher is smoother and fresher. Over a direct link it is used in full; the relays cap it (test.mosquitto.org at 22, broker.emqx.io at 8).')),
       h('div', { class: 'row' }, h('label', {}, 'Smoothing'), select(t.buffer, [[0, 'Auto'], ...[0.05, 0.075, 0.1, 0.15, 0.2, 0.3].map((b) => [b, `${b * 1000} ms`])], (v) => net.setTune('buffer', +v)),
         h('span', { class: 'hint' }, 'How far behind the newest update others are drawn. Less is fresher but can stutter.')),
       h('div', { class: 'row' }, h('label', {}, 'Prediction'), pred, predOut,
@@ -248,7 +248,7 @@ export class Menu {
     };
     const pages = {
       track: () => h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Choose a track'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'It loads when the race starts')), tracks),
-      vehicle: () => h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Choose a car'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Every car on the grid drives the same model. Tune opens its settings.')), cars),
+      vehicle: () => h('section', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Choose a vehicle'), h('span', { class: 'hint' }, guest ? 'Chosen by the host' : 'Every vehicle on the grid is the same model. Tune opens its settings.')), cars),
       race: () => h('section', { class: 'settings' },
         h('div', { class: 'sec-head' }, h('h2', {}, 'Race settings')),
         h('div', { class: 'opts' },
@@ -303,7 +303,7 @@ export class Menu {
     return wrap;
   }
 
-  /** car cards: a rendered picture, class, power, weight and power-to-weight */
+  /** vehicle cards: a rendered picture, class, power, weight and power-to-weight */
   _carCards({ compact = false, locked = false, onPick } = {}) {
     const app = this.app, wrap = h('div', { class: 'cards cars' + (compact ? ' compact' : '') });
     const all = PRESETS.map((cfg, i) => ({ cfg, i })).filter(({ cfg }) => cfg.name !== 'Base');
@@ -312,6 +312,14 @@ export class Menu {
       const hp = peakHp(cfg), pw = hp / cfg.body.mass;
       const img = h('img', { alt: '', class: 'car-art', decoding: 'async' });
       carShot(app, i).then((url) => { img.src = url; img.classList.add('ready'); }).catch(() => {});
+      // the vehicle turns on the spot while its card is hovered, focused or selected
+      let frames = null, spin = 0, at = 0;
+      const turn = () => {
+        if (!img.isConnected) { clearInterval(spin); spin = 0; return; }
+        if (frames?.length) { at = (at + 1) % frames.length; img.src = frames[at]; }
+      };
+      const wake = () => { if (spin) return; carFrames(app, i).then((f) => { frames = f; }); spin = setInterval(turn, 70); };
+      const rest = () => { if (card.classList.contains('selected') || card.matches(':hover, :focus-within')) return; clearInterval(spin); spin = 0; if (frames?.length) { at = 0; img.src = frames[0]; } };
       const stat = (label, value, frac) => h('div', { class: 'stat' }, h('span', {}, label), h('i', {}, h('em', { style: `width:${Math.round(Math.max(0.06, Math.min(1, frac)) * 100)}%` })), h('b', {}, value));
       const card = h('div', { class: 'card car' + (i === app.presetIndex ? ' selected' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(i === app.presetIndex), ...(locked ? { 'aria-disabled': 'true' } : {}) },
         h('div', { class: 'art', style: `--paint:#${(cfg.color ?? 0x888888).toString(16).padStart(6, '0')}` }, img,
@@ -324,9 +332,13 @@ export class Menu {
       const pick = () => {
         if (locked) return;
         app.loadPreset(i);
-        for (const c of wrap.children) { c.classList.toggle('selected', c === card); c.setAttribute('aria-pressed', String(c === card)); }
+        for (const c of wrap.children) { c.classList.toggle('selected', c === card); c.setAttribute('aria-pressed', String(c === card)); c.dispatchEvent(new Event('rest')); }
+        wake();
         onPick?.(i);
       };
+      card.addEventListener('pointerenter', wake); card.addEventListener('focusin', wake);
+      card.addEventListener('pointerleave', rest); card.addEventListener('focusout', rest); card.addEventListener('rest', rest);
+      if (i === app.presetIndex) setTimeout(wake, 0);
       card.addEventListener('click', pick);
       card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
       wrap.append(card);
@@ -373,7 +385,7 @@ export class Menu {
       r.addEventListener('input', () => { g.set(key, +r.value); out.textContent = fmt(S[key]); });
       return { row: h('div', { class: 'row' }, h('label', {}, label), r, out), input: r, out };
     };
-    const shadow = slider('Shadow distance', 'shadowDistance', 0, 200, 5, (v) => (v ? `${v} m` : 'Off'), 'How far around the car shadows are drawn (0 turns them off)');
+    const shadow = slider('Shadow distance', 'shadowDistance', 0, 200, 5, (v) => (v ? `${v} m` : 'Off'), 'How far around the vehicle shadows are drawn (0 turns them off)');
     const scale = slider('Render scale', 'renderScale', 0.5, 1.5, 0.05, (v) => `${Math.round(v * 100)}%`, 'Below 100% draws fewer pixels (faster); above 100% is sharper but heavier');
     const time = slider('Time of day', 'hour', 0, 24, 0.05, () => g.hourText, 'Drag to set the time');
     this._clock = time.out; this._hourSlider = time.input;
@@ -412,16 +424,16 @@ export class Menu {
       return h('div', { class: 'row' }, h('label', {}, label), c, h('span', { class: 'hint' }, hint));
     };
     return h('div', { class: 'ai-form' },
-      h('p', { class: 'hint' }, 'Every car has its own sound: engine (with a turbo whistle on boosted cars), tyre squeal, loose-surface and kerb rumble, wall scrapes and impacts. Opponents are heard in space, with distance, stereo position and Doppler. Settings save in the browser and apply at once.'),
+      h('p', { class: 'hint' }, 'Every vehicle has its own sound: engine (with a turbo whistle on boosted cars), tyre squeal, loose-surface and kerb rumble, wall scrapes and impacts. Opponents are heard in space, with distance, stereo position and Doppler. Settings save in the browser and apply at once.'),
       slider('Master volume', 'master', 'Overall level'),
       slider('Engines', 'engine', 'Your engine, the opponents\' engines and the turbo whistle'),
       slider('Tyres & surfaces', 'tyres', 'Squeal, gravel and grass rumble, kerb rumble'),
-      slider('Impacts & scrapes', 'impacts', 'Wall and car hits, landings, scraping barriers'),
-      slider('Wind', 'wind', 'Wind noise at speed (your car only)'),
-      slider('Opponents', 'opponents', 'How loud the other cars are overall'),
+      slider('Impacts & scrapes', 'impacts', 'Wall and vehicle hits, landings, scraping barriers'),
+      slider('Wind', 'wind', 'Wind noise at speed (your vehicle only)'),
+      slider('Opponents', 'opponents', 'How loud the other vehicles are overall'),
       slider('Commentator', 'commentary', 'The voice that shouts "Go! Go! Go!" when the lights go out (0 turns it off)'),
       check('3D positioning', 'spatial', 'Opponents get quieter with distance and move across the stereo image'),
-      check('Doppler effect', 'doppler', 'Pitch shift as cars pass (needs 3D positioning)'),
+      check('Doppler effect', 'doppler', 'Pitch shift as vehicles pass (needs 3D positioning)'),
       check('Mute everything', 'muted', 'Same as the M key'),
       h('div', { class: 'row btnrow' }, h('label', {}, 'Try it'),
         h('button', { class: 'btn', onclick: () => au.preview('engine') }, 'Engine'),
