@@ -331,3 +331,8 @@ em.cold { color: var(--data); } em.hot { color: var(--bad); } em.ok { color: var
   .startbar .summary { display: none; }
   .startbar .btn.primary { flex: 1; justify-content: center; }
 }
+
+/* controller: scroll targets stay clear of the sticky header and start bar; the Y hint shows when a pad is connected */
+.menu .card, .menu .btn, .menu .seg-btn, .menu select, .menu input, .menu summary { scroll-margin: 90px 16px 120px; }
+.padkey { display: none; margin-left: 8px; border-color: rgba(0, 0, 0, 0.4); color: var(--accent-ink); background: rgba(0, 0, 0, 0.12); }
+.has-pad .padkey { display: inline-block; }

@@ -77,6 +77,7 @@ export class Menu {
   update(dt) {
     if (!this.isOpen) return;
     if (this._netStats && (this._netT = (this._netT || 0) + dt) > 0.5) { this._netT = 0; this._netStats.textContent = this.app.net.statsText(); }
+    this.root.classList.toggle('has-pad', !!this.app.input.padConnected);
     if (this.tab === 'controls') this.setup.update(dt);      // live input bars + its own pad navigation
     if (this.tab === 'graphics' && this._clock) { this._clock.textContent = this.app.gfx.hourText; if (document.activeElement !== this._hourSlider) this._hourSlider.value = this.app.gfx.s.hour; }
     const pad = this.app.input.activePad();
@@ -86,18 +87,34 @@ export class Menu {
     if (edge(4)) this.show(ids[(k + ids.length - 1) % ids.length]);
     if (edge(5)) this.show(ids[(k + 1) % ids.length]);
     if (this.tab === 'controls') return;
-    const focusables = [...this.body.querySelectorAll('button:not([disabled]), select, input, [role=button]:not([aria-disabled=true]), summary')];
-    const cur = focusables.indexOf(document.activeElement);
-    const move = (d) => { const n = focusables[(Math.max(0, cur) + d + focusables.length) % focusables.length]; n?.focus(); n?.scrollIntoView({ block: 'nearest' }); };
-    if (edge(13)) move(1);
-    if (edge(12)) move(-1);
-    const el = document.activeElement;
+    const focusables = [...this.body.querySelectorAll('button:not([disabled]), select, input, [role=button]:not([aria-disabled=true]), summary')].filter((n) => n.offsetParent !== null && !n.classList.contains('tune'));   // the cards' Tune buttons are for the mouse; the pad opens Tuning with Tab on the keyboard
+    // move to the nearest control in a direction on screen (cards sit in a grid, so up/down/left/right mean what they say)
+    const move = (dx, dy) => {
+      const cur = document.activeElement, from = focusables.includes(cur) ? cur.getBoundingClientRect() : null;
+      if (!from) { focusables[0]?.focus(); return; }
+      const cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+      let best = null;
+      for (const n of focusables) {
+        if (n === cur || cur.contains(n) || n.contains(cur)) continue;
+        const r = n.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy;
+        const along = dx * x + dy * y, across = Math.abs(dx * y - dy * x);
+        if (along <= 4) continue;                                   // not in that direction
+        const score = along + across * 2.2;
+        if (!best || score < best.score) best = { n, score };
+      }
+      if (best) { best.n.focus({ preventScroll: true }); best.n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    };
+    const el = document.activeElement, adjusts = el?.type === 'range' || el?.tagName === 'SELECT';
+    if (edge(13)) move(0, 1);
+    if (edge(12)) move(0, -1);
     if (edge(14) || edge(15)) {
       const dir = pad.buttons[15]?.pressed ? 1 : -1;
       if (el?.type === 'range') { el.value = +el.value + dir * +el.step * 2; el.dispatchEvent(new Event('input')); }
       else if (el?.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)); el.dispatchEvent(new Event('change')); }
-      else move(dir);
+      else move(dir, 0);
     }
+    // Y: start the race from anywhere in Create Race (the Start button sits at the bottom of a long page)
+    if (edge(3) && this.tab === 'race') this.body.querySelector('.startbar .btn.primary')?.click();
     if (edge(0) && el && focusables.includes(el)) el.click();
     if (edge(1) || edge(9)) this.close();
   }
@@ -241,10 +258,11 @@ export class Menu {
           h('div', { class: 'opt' }, h('label', {}, 'Your name'), nameIn)),
         h('h3', {}, 'Starting grid'), grid),
       h('details', { class: 'section online-sec', ...(online ? { open: 'open' } : {}) }, h('summary', {}, h('h2', {}, 'Play online'), h('span', { class: 'hint' }, online ? net.status : 'Race friends with a shared password')), onlineBody),
-      h('p', { class: 'hint keys' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid'),
+      h('p', { class: 'hint keys' }, 'Quick keys: O = practice against one opponent · K = opponent skill · 1 = restart from the grid. Controller: D-pad moves, A picks, Y starts the race, LB/RB change tab.'),
       h('div', { class: 'startbar' }, summary,
         app.race ? h('button', { class: 'btn', onclick: () => { app.endRace(); this.show('race'); } }, online && !host ? 'Leave race' : 'End current race') : null,
         startBtn));
+    if (startBtn.classList?.contains('primary')) startBtn.append(h('kbd', { class: 'padkey' }, 'Y'));
     return box;
   }
 
