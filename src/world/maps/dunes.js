@@ -1,42 +1,58 @@
-// Dune Eight: a small figure-of-eight off-road test track for the buggy. One loop is sand, the other worn grass; both
-// are banked with a raised berm round the outside. Whoops and a table-top jump on one crossing straight, a smaller jump
-// after the start, washboard bumps through the grass loop. The two straights cross on the flat. No scenery beyond markers.
+// Dune Switchback: a small off-road test circuit for the buggy: stacked hairpins and a snaking infield on sand and worn
+// grass. Corners are banked with a raised berm round the outside. A big table-top jump on the main straight, a smaller
+// jump and whoops in the sand, washboard bumps on the way home. No scenery beyond markers.
 import { smoothstep, clamp } from '../../physics/math.js';
 import { SURF } from '../Surfaces.js';
 import { fbm } from '../noise.js';
 
-const R = 34, D = 70;                                   // loop radius, loop centres at x = +-D
-const A = Math.asin(R / D), L = Math.sqrt(D * D - R * R); // the straights leave the crossing at +-A and run L metres to each loop
-const ARC = R * (Math.PI + 2 * A), LAP = 4 * L + 2 * ARC;
-const BANK = 13, WIDTH = 11, START = 30;                // start line this far past the crossing
+const BANK = 12, WIDTH = 11;
 
-/** the centreline from the crossing: [x, z, bank] at s metres */
-function at(s) {
-  s = ((s % LAP) + LAP) % LAP;
-  const c = Math.cos(A), n = Math.sin(A);
-  const bank = (u, len) => BANK * smoothstep(-10, 16, u) * smoothstep(-10, 16, len - u);
-  if (s < L) return [s * c, s * n, bank(s - L, ARC)];          // banking starts to build just before the loop
-  s -= L;
-  if (s < ARC) { const th = (Math.PI / 2 + A) - s / R; return [D + R * Math.cos(th), R * Math.sin(th), bank(s, ARC)]; }
-  s -= ARC;
-  if (s < 2 * L) { const u = L - s; return [u * c, -u * n, Math.max(bank(s + ARC, ARC), bank(s - 2 * L, ARC))]; }
-  s -= 2 * L;
-  if (s < ARC) { const th = (Math.PI / 2 - A) + s / R; return [-D + R * Math.cos(th), R * Math.sin(th), bank(s, ARC)]; }
-  s -= ARC;
-  return [-(L - s) * c, -(L - s) * n, bank(s + ARC, ARC)];
+// [x, z] points the lap passes through, starting near the beginning of the main straight
+const CONTROL = [
+  [-59.9, 65.5], [-0.6, 65.5], [62.4, 65.5], [89.7, 55.3], [99.5, 35.5], [86, 11.4], [62.1, 4.4],
+  [30.9, 12.3], [9, 0.8], [8.8, -20.7], [19.2, -30], [50.5, -36.6], [75.4, -45], [83.3, -68],
+  [66.2, -83.2], [26.4, -72.5], [-10.8, -67.8], [-45.3, -84], [-83.3, -71.8], [-83.7, -47.7], [-59.4, -33.8],
+  [-39, -19.4], [-42.8, 7.5], [-79, 19.1], [-103.3, 39], [-99.5, 55.2],
+];
+
+/** a smooth closed (centripetal Catmull-Rom) line through the points, resampled evenly */
+function centreline(P, spacing) {
+  const n = P.length, dense = [];
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((d) => P[(i + d + n) % n]);
+    const knot = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-4;
+    const t1 = knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
+    for (let s = 0; s < 40; s++) {
+      const u = t1 + ((t2 - t1) * s) / 40, mix = (a, b, ta, tb) => a.map((v, k) => (v * (tb - u) + b[k] * (u - ta)) / (tb - ta));
+      const a1 = mix(p0, p1, 0, t1), a2 = mix(p1, p2, t1, t2), a3 = mix(p2, p3, t2, t3);
+      dense.push(mix(mix(a1, a2, 0, t2), mix(a2, a3, t1, t3), t1, t2));
+    }
+  }
+  const at = [0];
+  for (let i = 1; i <= dense.length; i++) { const a = dense[i - 1], b = dense[i % dense.length]; at.push(at[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const length = at[at.length - 1], count = Math.round(length / spacing), points = [];
+  for (let i = 0, j = 0; i < count; i++) {
+    const s = (i * length) / count;
+    while (at[j + 1] < s) j++;
+    const f = (s - at[j]) / (at[j + 1] - at[j]), a = dense[j], b = dense[(j + 1) % dense.length];
+    points.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+  }
+  return { points, length };
 }
 
-const COUNT = Math.round(LAP / 8);
-const TRACK = Array.from({ length: COUNT }, (_, i) => { const [x, z, b] = at(START + (i * LAP) / COUNT); return [x, z, 0, b]; });
+const LINE = centreline(CONTROL, 6), LAP = LINE.length;
+// the start line sits 24 m along from the first point, which leaves the race grid room on the straight
+const LINE_AT = 4;
+const TRACK = [...LINE.points.slice(LINE_AT), ...LINE.points.slice(0, LINE_AT)].map(([x, z]) => [x, z, 0, BANK]);
 
-// stretches of the lap, in metres from the crossing
-const SAND = [L - 20, L + ARC + L + 20];                // first loop and most of both approaches
-const WHOOPS = { from: L + ARC + 8, count: 6, wave: 6.5, height: 0.34 };
+// stretches of the lap, in metres from the start line
+const SAND = [259, 572];
+const WHOOPS = { from: 423, count: 4, wave: 10, height: 0.6 };
 const JUMPS = [
-  { from: 2 * L + ARC + 16, up: 9, top: 7, down: 13, height: 1.35 },   // table-top after the crossing
-  { from: START + 10, up: 7, top: 4, down: 10, height: 0.8 },          // small one after the start line
+  { from: 28, up: 14, top: 6, down: 38, height: 2.2 },     // the big table-top on the main straight
+  { from: 306, up: 7, top: 4, down: 10, height: 0.8 },     // small one in the sand
 ];
-const WASHBOARD = { from: 3 * L + ARC + 55, count: 7, wave: 4.5, height: 0.13 };
+const WASHBOARD = { from: 686, count: 7, wave: 4.5, height: 0.13 };
 
 /** extra height of the racing surface at s metres from the crossing */
 function features(s) {
@@ -56,7 +72,7 @@ const onSand = (s) => s > SAND[0] && s < SAND[1];
 
 export default {
   id: 'dunes',
-  name: 'Dune Eight (off-road)',
+  name: 'Dune Switchback (off-road)',
   length: Math.round(LAP),
   size: 340,
   meshStep: 1,
@@ -65,6 +81,7 @@ export default {
   surfaceAwareBots: true,        // practice bots slow down for the loose ground
   kerbs: 'corners',
   kerbCurvature: 10,             // no kerbs
+  bankFade: [0.008, 0.03],       // banking only in the bends, flat where one turns into the next
   runoff: 0,
   blend: 11,
   scenery: 'dunes',
@@ -79,7 +96,7 @@ export default {
     if (near.idx < 0) return;
     const T = world.track, t = T[near.idx], hw = t.w / 2, d = near.d;
     if (d > hw + 6) return;
-    const s = (START + ((near.idx + (x - t.x) * t.tx + (z - t.z) * t.tz) * LAP) / T.length + LAP) % LAP;
+    const s = (((near.idx + (x - t.x) * t.tx + (z - t.z) * t.tz) * LAP) / T.length + LAP) % LAP;
     out.surf = d <= hw + 1 && onSand(s) ? SURF.Sand : SURF.Grass;
     out.h += features(s) * smoothstep(hw + 2.5, hw - 0.5, d);
     // berm: a bank of earth round the outside of each loop, rideable from just inside the edge
@@ -95,7 +112,7 @@ export default {
     const slope = (world.heightAtGrid(x - 1, z - 1) - world.heightAtGrid(x + 1, z + 1)) / 2.8;
     let v = 1 + clamp(slope * 2.2, -0.4, 0.45);
     if (onTrack) {
-      const s = (START + ((i.index + (x - t.x) * t.tx + (z - t.z) * t.tz) * LAP) / world.track.length + LAP) % LAP;
+      const s = (((i.index + (x - t.x) * t.tx + (z - t.z) * t.tz) * LAP) / world.track.length + LAP) % LAP;
       const h = clamp(features(s), 0, 1.4), steep = Math.abs(features(s + 1) - features(s - 1)) / 2;
       v *= (1 + h * (h < 0.4 ? 0.9 : 0.3)) * (1 - clamp(steep * 1.6, 0, 0.35)) * (h > 0.01 || steep > 0.01 ? 0.92 : 1);   // dark faces, pale crests
       if (JUMPS.some((j) => Math.abs(s - (j.from + j.up)) < 1.3)) { c = [0.85, 0.28, 0.02]; v = 1; }
@@ -105,6 +122,6 @@ export default {
 
   spawns(world) {
     const on = (back) => { const t = world.track[(world.track.length - back) % world.track.length]; return { x: t.x, z: t.z, yaw: Math.atan2(t.tx, t.tz) }; };
-    return { 'Grid (start/finish)': on(10), 'Before the whoops': on(world.track.length - Math.round(L + ARC - START - 10)) };
+    return { 'Grid (start/finish)': on(10), 'Before the whoops': on(world.track.length - Math.round((WHOOPS.from - 20) * world.track.length / LAP)) };
   },
 };
