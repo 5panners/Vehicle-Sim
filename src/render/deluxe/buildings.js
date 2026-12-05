@@ -243,6 +243,9 @@ export function buildBillboards(view, group) {
     P.face(8, 4, adMaterial(n + 3, true), 0, 4.9, -0.28, Math.PI);                    // printed on the back as well
     P.box(8.3, 0.1, 0.5, steel, 0, 2.75, 0.2);                                       // catwalk
     for (const x of [-2.6, 0, 2.6]) { P.strut(steel, [x, 7.05, -0.1], [x, 7.35, 0.65], 0.06); P.box(0.4, 0.12, 0.22, lamp, x, 7.32, 0.68, false); }
+    // solid: each leg and its back brace stop a car (the board itself hangs clear overhead)
+    const c = Math.cos(yaw), sn = Math.sin(yaw), at = (lx, lz) => [spot.x + lx * c + lz * sn, spot.z - lx * sn + lz * c];
+    for (const x of [-2.7, 2.7]) world.addWall([at(x, 0.05), at(x, -1.65)], { height: 3.4, thickness: 0.45, style: 'building' });
     placed.push([spot.x, spot.z]); keepOut.push({ x: spot.x, z: spot.z, r: 7 }); n++;
     // keep the view of it open
     for (const u of [8, 16]) keepOut.push({ x: spot.x + Math.sin(yaw) * u, z: spot.z + Math.cos(yaw) * u, r: 5 });
