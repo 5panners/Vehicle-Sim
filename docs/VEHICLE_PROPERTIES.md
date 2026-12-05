@@ -63,6 +63,8 @@ Coordinate system (body space): **+X right, +Y up, +Z forward**. SI units throug
 | `tire.nominalLoad` | N | ~4000 | Reference load for the curves. **[impl]** |
 | `tire.relaxationLengthX/Y` | m | 0.1–0.6 | Transient build-up of force; stabilises low speed, gives "tyre carcass" feel. **[impl]** |
 | `tire.rollingResistance` | — | 0.010–0.015 | Rolling resistance coefficient. **[impl]** |
+| `surfaceGrip` | map | `{ Dirt: 1.35 }` | Optional. Grip multiplier per surface name, on top of the surface's own friction (off-road tread). **[impl]** |
+| `looseDrag` | — | 0.4–1 | Optional. Scales the surface's rolling drag for this tyre (below 1 = rolls more easily through loose ground). **[impl]** |
 | `tire.camberStiffness` | — | 0.05–0.2 | Lateral force per rad of camber (camber thrust). **[impl]** |
 | `tire.optimalTemp`, `tempWindow` | °C | 85 / 30 | Grip vs. temperature. **[impl]** (simple thermal model) |
 | `tire.heatRate`, `coolRate` | — | — | How fast slip energy heats the tyre. **[impl]** |

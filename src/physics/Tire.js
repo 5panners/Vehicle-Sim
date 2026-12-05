@@ -82,7 +82,8 @@ export class Tire {
     const loadMu = Math.max(0.55, 1 - c.loadSensitivity * (Fz / c.nominalLoad - 1));
     const dT = (this.temp - c.optimalTemp) / c.tempWindow;
     const tempMu = 1 - 0.12 * Math.min(1, dT * dT);
-    const mu = surf.friction * loadMu * tempMu;
+    // a tyre can suit some ground better than others (knobbly off-road tread on loose surfaces)
+    const mu = surf.friction * (c.surfaceGrip?.[surf.name] ?? 1) * loadMu * tempMu;
     this.gripFactor = loadMu * tempMu;
 
     let fxShape, fyShape;

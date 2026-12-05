@@ -6,7 +6,8 @@ export const BOT_CALIBRATION = {
     "Kestrel R6": 0.8,
     "Formula Apex": 0.929,
     "Vantor GT": 0.95,
-    "KZ Shifter Kart": 0.94
+    "KZ Shifter Kart": 0.94,
+    "Rascal XR Buggy": 0.95
   },
   "test": {
     "Track Prototype": 0.95,
@@ -14,7 +15,8 @@ export const BOT_CALIBRATION = {
     "Kestrel R6": 0.8,
     "Formula Apex": 0.95,
     "Vantor GT": 0.95,
-    "KZ Shifter Kart": 0.95
+    "KZ Shifter Kart": 0.95,
+    "Rascal XR Buggy": 0.95
   },
   "ardenne": {
     "Track Prototype": 0.95,
@@ -22,7 +24,8 @@ export const BOT_CALIBRATION = {
     "Kestrel R6": 0.8,
     "Formula Apex": 0.95,
     "Vantor GT": 0.95,
-    "KZ Shifter Kart": 0.815
+    "KZ Shifter Kart": 0.815,
+    "Rascal XR Buggy": 0.941
   },
   "kart": {
     "Track Prototype": 0.95,
@@ -30,6 +33,7 @@ export const BOT_CALIBRATION = {
     "Kestrel R6": 0.8,
     "Vantor GT": 0.95,
     "Formula Apex": 0.95,
-    "KZ Shifter Kart": 0.863
+    "KZ Shifter Kart": 0.863,
+    "Rascal XR Buggy": 0.95
   }
 };

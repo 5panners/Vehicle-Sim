@@ -112,5 +112,5 @@ export function carShot(app, i) {
 
 /** the car's class, for its card */
 export function carClass(cfg) {
-  return { proto: 'Prototype', cigar: cfg.engine?.cylinders >= 8 ? 'Classic GP' : 'Roadster', gt3: 'GT', f1: 'Single-seater', kart: 'Kart' }[cfg.style] ?? 'Vehicle';
+  return { proto: 'Prototype', cigar: cfg.engine?.cylinders >= 8 ? 'Classic GP' : 'Roadster', gt3: 'GT', f1: 'Single-seater', kart: 'Kart', buggy: 'Off-road buggy' }[cfg.style] ?? 'Vehicle';
 }

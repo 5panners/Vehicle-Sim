@@ -197,7 +197,7 @@ export class Vehicle {
       }
       if (!front) Tb += br.handbrakeTorque * this.input.handbrake / 2;
       Tb += w.brakeTorque; // ESC
-      if (w.contact) Tb += (w.tire.cfg.rollingResistance + w.surface.rollingDrag * 0.5) * w.Fz * w.radius;
+      if (w.contact) Tb += (w.tire.cfg.rollingResistance + w.surface.rollingDrag * 0.5 * (w.tire.cfg.looseDrag ?? 1)) * w.Fz * w.radius;
       w.omega = w.omegaPred + (w.driveTorque * dt) / w.inertia;
       const dw = (Tb * dt) / w.inertia;
       if (Math.abs(w.omega) <= dw) w.omega = 0; else w.omega -= Math.sign(w.omega) * dw;
