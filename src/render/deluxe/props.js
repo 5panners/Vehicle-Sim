@@ -102,15 +102,17 @@ function bunting(view, group, frame, hw) {
 
 /** spectators on the stand rows, bobbing as they cheer */
 function crowd(view, group) {
-  const body = new THREE.CapsuleGeometry(0.17, 0.28, 1, 5); body.translate(0, 0.31, 0);
-  const head = new THREE.SphereGeometry(0.13, 6, 4); head.translate(0, 0.77, 0);
+  // blocky figures: a box for the body and a box for the head, 24 triangles a spectator (x faces the track, z runs along the row)
+  const body = new THREE.BoxGeometry(0.24, 0.56, 0.36); body.translate(0, 0.3, 0);
+  const head = new THREE.BoxGeometry(0.2, 0.22, 0.22); head.translate(0, 0.71, 0);
   const rand = rng(31), bodies = [], heads = [];
   const skins = [0xf2c9a0, 0xd89a6c, 0xa86b45, 0x7a4a30, 0xffd9b8];
   for (const r of view.standRows || []) {
     for (let u = -r.len / 2 + 0.4; u < r.len / 2 - 0.4; u += 0.62) {
       if (rand() < 0.22) continue;
       const x = r.x + r.tx * (u + (rand() - 0.5) * 0.2), z = r.z + r.tz * (u + (rand() - 0.5) * 0.2), s = 0.85 + rand() * 0.25;
-      bodies.push({ x, y: r.y, z, s, c: CANDY[(rand() * CANDY.length) | 0] }); heads.push({ x, y: r.y, z, s, c: skins[(rand() * skins.length) | 0] });
+      const a = Math.atan2(r.tx, r.tz) + (rand() - 0.5) * 0.35;           // squared up to the row, each turned a little
+      bodies.push({ x, y: r.y, z, s, a, c: CANDY[(rand() * CANDY.length) | 0] }); heads.push({ x, y: r.y, z, s, a, c: skins[(rand() * skins.length) | 0] });
     }
   }
   const bob = () => {
