@@ -67,7 +67,7 @@ export class WorldView {
     // static batching: the scenery's many small static meshes merged by look within 150 m cells (far fewer draw calls)
     this.batchStats = batchStatic(this.scene, { keep: new Set(this.startLamps || []), cell: 150 });
     // and big instanced sets (trees, shrubs...) cut into map tiles, so off-screen ones and those outside the shadow area are skipped
-    this.tileStats = tileInstanced(this.scene, { cell: 200 });
+    this.tileStats = tileInstanced(this.scene, world.map.deluxe ? { cell: 110, minSpread: 140 } : { cell: 200 });   // the deluxe sets are dense: cut finer
   }
 
   // Barriers: street concrete (red/white blocks), concrete pit wall, Armco (two steel rails on

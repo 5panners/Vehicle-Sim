@@ -72,7 +72,7 @@ function pine(seed, lo, hi, { h = 11, r = 2.9, tiers = 5, seg = 11 } = {}) {
 
 function bush(seed, lo, hi) {
   const rand = rng(seed), crown = { c: new THREE.Vector3(0, 0.5, 0), r: 1.1 }, parts = [];
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; parts.push(blob(i ? Math.cos(a) * 0.65 : 0, i ? 0.32 : 0.6, i ? Math.sin(a) * 0.65 : 0, i ? 0.55 : 0.75, C(lo), C(hi), crown, rand, 1)); }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; parts.push(blob(i ? Math.cos(a) * 0.65 : 0, i ? 0.32 : 0.6, i ? Math.sin(a) * 0.65 : 0, i ? 0.55 : 0.75, C(lo), C(hi), crown, rand, i ? 0 : 1)); }
   return mergeGeometries(parts);
 }
 
@@ -135,7 +135,7 @@ export function buildFlora(world, group, keepOut) {
   const lists = kinds.map(() => []), placed = [];
   const addTree = (x, z, kind, s) => { lists[kind].push({ x, z, y: world.heightAtGrid(x, z) - 0.25, a: rand() * 6.283, s, tint: 0.88 + rand() * 0.24 }); placed.push([x, z]); };
   const spaced = (x, z, d) => !placed.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < d * d);
-  for (let tries = 0; tries < 30000 && placed.length < 230; tries++) {
+  for (let tries = 0; tries < 30000 && placed.length < 115; tries++) {
     const x = (rand() * 2 - 1) * (half - 6), z = (rand() * 2 - 1) * (half - 6), d = dist(x, z);
     if (d < 15 || blocked(x, z, 5) || paddock(x, z) || !spaced(x, z, d < 45 ? 9 : 12)) continue;
     const cluster = Math.sin(x * 0.043) * Math.cos(z * 0.037) + Math.sin((x - z) * 0.019);
@@ -147,7 +147,7 @@ export function buildFlora(world, group, keepOut) {
   kinds.forEach((g, i) => scatter(group, g, mat, lists[i]));
   // distant forests: much lighter shapes
   const far = [roundTree(51, 0x1c6130, 0x7cc834, { n: 0, detail: 1, r: 3.8 }), pine(53, 0x0c4338, 0x46a75a, { tiers: 3, seg: 6, h: 12, r: 3.3 })], farLists = [[], []];
-  for (let tries = 0, n = 0; tries < 30000 && n < 800; tries++) {
+  for (let tries = 0, n = 0; tries < 30000 && n < 400; tries++) {
     const a = rand() * 6.283, r = half + 4 + Math.pow(rand(), 1.4) * 480, x = Math.cos(a) * r * (1 + 0.25 * Math.abs(Math.sin(a * 2))), z = Math.sin(a) * r * (1 + 0.25 * Math.abs(Math.sin(a * 2)));
     if (Math.max(Math.abs(x), Math.abs(z)) < half - 4) continue;
     if (Math.sin(x * 0.021) * Math.cos(z * 0.025) + Math.sin((x + z) * 0.011) < -0.1) continue;
@@ -158,12 +158,12 @@ export function buildFlora(world, group, keepOut) {
 
   // ---- bushes and boulders
   const bushes = [bush(2, 0x1d6a22, 0x82d62c), bush(4, 0x0e5a3c, 0x46bd5e), bush(8, 0x3f7d18, 0xc6e23a)], bl = bushes.map(() => []);
-  for (let tries = 0, n = 0; tries < 20000 && n < 650; tries++) {
+  for (let tries = 0, n = 0; tries < 20000 && n < 420; tries++) {
     const x = (rand() * 2 - 1) * (half - 10), z = (rand() * 2 - 1) * (half - 10), d = dist(x, z);
     if (d < 9.5 || (d > 60 && rand() < 0.7) || blocked(x, z, 2) || paddock(x, z) || !isLawn(world, x, z, keepOut)) continue;
     bl[(rand() * 3) | 0].push({ x, z, y: world.heightAtGrid(x, z) - 0.12, a: rand() * 6.283, s: 0.5 + rand() * 0.8 }); n++;
   }
-  bushes.forEach((g, i) => scatter(group, g, mat, bl[i], { receive: true }));
+  bushes.forEach((g, i) => scatter(group, g, mat, bl[i], { cast: false, receive: true }));
   const rocks = [boulder(6), boulder(14)], rl = [[], []];
   for (let tries = 0, n = 0; tries < 8000 && n < 90; tries++) {
     const x = (rand() * 2 - 1) * (half - 14), z = (rand() * 2 - 1) * (half - 14), d = dist(x, z);

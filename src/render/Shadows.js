@@ -67,5 +67,12 @@ export class Shadows {
     for (const l of this.csm.lights) { l.intensity = sun.intensity; l.color.copy(sun.color); }
     sun.intensity = 0; sun.castShadow = false;
     this.csm.update();
+    // the near cascade is redrawn every frame; the two wider ones take turns (a frame's lag cannot be seen out there,
+    // and a cascade that is not redrawn keeps the matrix it was drawn with, so its shadows stay put)
+    this.csm.lights.forEach((l, i) => {
+      if (!i) return;
+      l.shadow.autoUpdate = false;
+      l.shadow.needsUpdate = !l.shadow.map || this._frame % 2 === i - 1;
+    });
   }
 }

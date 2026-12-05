@@ -5,6 +5,7 @@ import { deluxeSkyMaterial } from './sky.js';
 import { time, turfMaterial, buildOuterLand, buildGrass } from './ground.js';
 import { buildFlora } from './flora.js';
 import { buildProps } from './props.js';
+import { buildBuildings, buildBillboards } from './buildings.js';
 import { lighting } from '../lighting.js';
 
 /** fine-grained blue-grey tarmac with a bumpy, slightly glossy surface and rubbered-in line */
@@ -44,6 +45,8 @@ export function deluxeKerbTexture() {
 
 export function buildDeluxe(view) {
   const { world, scene } = view, group = new THREE.Group(); scene.add(group);
+  buildBuildings(view, group);
+  buildBillboards(view, group);                        // before the planting, so nothing grows in front of them
   const keepOut = view.keepOut || [];
   const turf = turfMaterial();
   for (const m of view.terrainChunks) m.material = turf;
