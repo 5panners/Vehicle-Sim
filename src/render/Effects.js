@@ -88,7 +88,7 @@ export class Effects {
   }
 
   update(dt, vehicle) {
-    const sp = vehicle.speed;
+    const sp = vehicle.speed, offRoad = vehicle.config.style === 'buggy';   // the buggy has its own ruts and roost
     vehicle.wheels.forEach((w, i) => {
       const t = w.tire;
       if (!w.contact || !w.surface) { this.last[i] = null; return; }
@@ -99,14 +99,14 @@ export class Effects {
       const p = w.contactPoint;
       // skid marks
       if (sliding && s.smoke) this.addSkid(i, p, w.lat, w.wcfg.width, [0.05, 0.05, 0.05], Math.min(0.7, (t.normSlip - 1) * 0.6));
-      else if (s.dust && sp > 2) this.addSkid(i, p, w.lat, w.wcfg.width, s.color.map((c) => c * 0.6), 0.25 + Math.min(0.3, slipV * 0.05));
+      else if (s.dust && sp > 2 && !offRoad) this.addSkid(i, p, w.lat, w.wcfg.width, s.color.map((c) => c * 0.6), 0.25 + Math.min(0.3, slipV * 0.05));
       else this.last[i] = null;
       // particles
       if (s.smoke && sliding) {
         const n = Math.min(2, slipV * 0.08) * (Math.random() < 0.6 ? 1 : 0);
         for (let k = 0; k < n; k++) this.emit(p.x, p.y + 0.25, p.z, (Math.random() - 0.5) * 1.2 + vehicle.body.velocity.x * 0.3, 0.4 + Math.random() * 0.8, (Math.random() - 0.5) * 1.2 + vehicle.body.velocity.z * 0.3, [0.88, 0.88, 0.9], 0.25, 0.5 + Math.random() * 0.5, 1.8);
       } else if (s.dust && (sp > 4 || slipV > 3)) {
-        const n = Math.min(3, sp * 0.05 + slipV * 0.2);
+        const n = Math.min(3, sp * 0.05 + slipV * 0.2) * (offRoad ? 0.35 : 1);
         for (let k = 0; k < n; k++) if (Math.random() < 0.7) this.emit(p.x, p.y + 0.15, p.z, (Math.random() - 0.5) * 2, 0.4 + Math.random() * 1.5, (Math.random() - 0.5) * 2, s.dust, 0.3, 0.9 + Math.random() * 1.2, 1.8);
       }
     });

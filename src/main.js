@@ -13,6 +13,8 @@ import { PRESETS } from './vehicles/presets.js';
 import { WorldView } from './render/WorldView.js';
 import { CarView } from './render/CarView.js';
 import { Effects } from './render/Effects.js';
+import { Roost } from './render/Roost.js';
+import { Ruts } from './render/Ruts.js';
 import { Exhaust } from './render/Exhaust.js';
 import { CameraRig } from './render/CameraRig.js';
 import { InputManager } from './input/InputManager.js';
@@ -82,6 +84,8 @@ class App {
     this.carView.build(this.vehicle);
     this.effects = new Effects(scene);
     this.exhaust = new Exhaust(scene);
+    this.roost = new Roost(scene);
+    this.ruts = new Ruts(scene);
     this.rig = new CameraRig(this.camera, renderer.domElement);
     this.rig.groundAt = (x, z) => this.world.heightAt(x, z);
     this.rig.world = this.world;
@@ -397,6 +401,8 @@ class App {
       cars.push({ view: this.carView, vehicle: v });
       if (this.race) for (const b of this.race.others) cars.push({ view: b.view, vehicle: b.vehicle });
       this.exhaust.update(dt * (this.slowmo ? 0.25 : 1), this.camera, cars);
+      this.roost.update(dt * (this.slowmo ? 0.25 : 1), cars);
+      this.ruts.update(cars, this.world);
     }
     if (wc) { if (this.focusVehicle() !== v) v.audioScrape = Math.max(v.audioScrape || 0, wc.scrape); else this.audio.scrape = Math.max(this.audio.scrape || 0, wc.scrape); }
     this.rig.update(dt, this.rig.modeName === 'Follow' ? this.followVehicle() : v, inp.buttons.lookBack);
