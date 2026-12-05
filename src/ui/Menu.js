@@ -27,6 +27,7 @@ const TRACK_INFO = {
   serena: { kind: 'Kart', blurb: 'Coastal figure-of-eight over a stone viaduct and through a headland tunnel, between pastel villages.' },
   stanmore: { kind: 'Kart', blurb: 'Floodlit club circuit inside a racecourse: two straights and eight tight corners.' },
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
+  dunes: { kind: 'Off-road test', blurb: 'Small figure-of-eight on sand and grass: banked turns with berms, whoops and jumps.' },
 };
 
 /** the pages that set up a race: each one a single selection, all sharing one start bar */

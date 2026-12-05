@@ -63,6 +63,7 @@ export class WorldView {
     else if (scenery === 'amalfi') buildAmalfiScenery(this);
     else if (scenery === 'sandown') buildSandownScenery(this);
     else if (scenery === 'barcelona') buildBarcelonaScenery(this);
+    else if (scenery === 'dunes') this._markers();
     if (world.map.deluxe) buildDeluxe(this);
     // static batching: the scenery's many small static meshes merged by look within 150 m cells (far fewer draw calls)
     this.batchStats = batchStatic(this.scene, { keep: new Set(this.startLamps || []), cell: 150 });
@@ -422,6 +423,22 @@ export class WorldView {
       m.material.side = THREE.DoubleSide;
       this.scene.add(m);
     }
+  }
+
+  /** off-road track edges: short red and white stakes down both sides (visual only; none where the straights cross) */
+  _markers() {
+    const w = this.world, T = w.track, M = T.length, spots = [];
+    for (let i = 0; i < M; i += 5) for (const side of [-1, 1]) {
+      const t = T[i], off = side * (t.w / 2 + 0.9), x = t.x + t.rx * off, z = t.z + t.rz * off;
+      if (T.some((o, j) => Math.min(Math.abs(i - j), M - Math.abs(i - j)) > 30 && (o.x - x) ** 2 + (o.z - z) ** 2 < (o.w / 2 + 1) ** 2)) continue;
+      spots.push([x, z]);
+    }
+    const geo = new THREE.CylinderGeometry(0.09, 0.11, 0.7, 6); geo.translate(0, 0.35, 0);
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), spots.length), m4 = new THREE.Matrix4();
+    const red = new THREE.Color(0xd32f2f), white = new THREE.Color(0xf2f2f2);
+    spots.forEach(([x, z], i) => { mesh.setMatrixAt(i, m4.makeTranslation(x, w.heightAtGrid(x, z) - 0.05, z)); mesh.setColorAt(i, (i >> 1) % 2 ? red : white); });
+    mesh.castShadow = true;
+    this.scene.add(mesh);
   }
 
   _scenery() {

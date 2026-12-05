@@ -362,3 +362,5 @@ em.cold { color: var(--data); } em.hot { color: var(--bad); } em.ok { color: var
   .card p { display: none; }
   .page-vehicle .card p { display: none; }
 }
+/* nine circuits: five across on wider screens, so the track page stays one page */
+@media (min-width: 900px) { .page-track .cards.tracks { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; } .page-track .card.track h4 { font-size: 19px; } .page-track .card .facts { gap: 9px; } .page-track .card .facts b { font-size: 16px; } }

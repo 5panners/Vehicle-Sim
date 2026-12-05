@@ -1,4 +1,5 @@
 import { Vec3 } from '../physics/math.js';
+import { SURFACES } from '../world/Surfaces.js';
 import { BOT_CALIBRATION } from './botCalibration.js';
 
 const G = 9.81;
@@ -146,8 +147,10 @@ export class BotDriver {
         if (peak && !this.apexes.some((a) => Math.abs(a - i) < sep)) this.apexes.push(i);
       }
     }
-    this.vCorner = this._cmax.map((k) => Math.min(95, Math.sqrt((mu * G) / Math.max(1e-4, k - mu * aero))));
-    this.brakeDecel = mu * G * skill.brake;
+    // on maps with loose ground, each part of the lap offers only as much grip as its surface (and this car's tyres on it) gives
+    const hold = this.world.map?.surfaceAwareBots ? this.T.map((t) => { const s = SURFACES[this.world.surfaceAt(t.x, t.z)]; return s.friction * (cfg.tires.rear.surfaceGrip?.[s.name] ?? 1); }) : null;
+    this.vCorner = this._cmax.map((k, i) => { const m = mu * (hold?.[i] ?? 1); return Math.min(95, Math.sqrt((m * G) / Math.max(1e-4, k - m * aero))); });
+    this.brakeDecel = mu * G * skill.brake * (hold ? Math.min(...hold) : 1);
     this._replan();
   }
 
