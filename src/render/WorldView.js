@@ -13,6 +13,7 @@ import { buildSandownScenery } from './scenery/sandown.js';
 import { buildBarcelonaScenery } from './scenery/barcelona.js';
 import { skyMaterial, enhanceTerrain } from './Nature.js';
 import { batchStatic, tileInstanced } from './batch.js';
+import { buildDeluxe, deluxeSky, deluxeAsphalt, deluxeKerbTexture } from './deluxe/index.js';
 
 export function noiseTexture(size = 256, contrast = 0.25, base = 0.85) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -62,6 +63,7 @@ export class WorldView {
     else if (scenery === 'amalfi') buildAmalfiScenery(this);
     else if (scenery === 'sandown') buildSandownScenery(this);
     else if (scenery === 'barcelona') buildBarcelonaScenery(this);
+    if (world.map.deluxe) buildDeluxe(this);
     // static batching: the scenery's many small static meshes merged by look within 150 m cells (far fewer draw calls)
     this.batchStats = batchStatic(this.scene, { keep: new Set(this.startLamps || []), cell: 150 });
     // and big instanced sets (trees, shrubs...) cut into map tiles, so off-screen ones and those outside the shadow area are skipped
@@ -97,9 +99,10 @@ export class WorldView {
         put(rails, nr++, w.base + 0.76, 0.06, 0.06, w.len + 0.05, w);
         put(posts, np++, w.base - 0.2, 0.1, 0.95, 0.12, w);
       } else {
+        if (w.style === 'tyrewall' && this.world.map.deluxe) continue;     // drawn as real tyre stacks
         const sink = 0.4;
         put(solid, ns, w.base - sink, w.t, w.height + sink, w.len + 0.04, w);
-        solid.setColorAt(ns++, w.style === 'street' ? (Math.floor(run / 4) % 2 ? red : white) : w.style === 'tyrewall' ? black : grey);
+        solid.setColorAt(ns++, w.style === 'pitwall' && this.world.map.deluxe ? (Math.floor(run / 5) % 2 ? new THREE.Color(0x1668d8) : white) : w.style === 'street' ? (Math.floor(run / 4) % 2 ? red : white) : w.style === 'tyrewall' ? black : grey);
         if (w.style === 'tyrewall' && Math.floor(run / 14) !== Math.floor((run - w.len) / 14)) put(marks, nm++, w.base, w.t + 0.04, w.height + 0.02, 0.35, w);
       }
       if (w.fence || w.style === 'street') {
@@ -117,7 +120,7 @@ export class WorldView {
   _sky() {
     const geo = new THREE.SphereGeometry(4000, 32, 16);
     const sky = this.world.map.sky || {};
-    const mat = skyMaterial(sky.top ?? 0x3a7bd5, sky.bottom ?? 0xdfe9f3);
+    const mat = (this.world.map.deluxe ? deluxeSky : skyMaterial)(sky.top ?? 0x3a7bd5, sky.bottom ?? 0xdfe9f3);
     this.sky = new THREE.Mesh(geo, mat);
     this.scene.add(this.sky);
   }
@@ -239,6 +242,7 @@ export class WorldView {
 
   asphaltMaterial() {
     if (this._asphalt) return this._asphalt;
+    if (this.world.map.deluxe) return (this._asphalt = deluxeAsphalt());
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
     const img = ctx.createImageData(256, 256);
@@ -255,10 +259,11 @@ export class WorldView {
     this._ribbon({ offA: (t) => -hw(t), offB: hw, yOff: 0.008, mat: this.asphaltMaterial(), uvScale: 14, step: 2, cols: 4 });   // flush with the physics surface so small karts do not sink into it
     // kerbs: red/white blocks, everywhere or just through corners (map.kerbs)
     const kmat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const kc = (s) => ((Math.floor(s / 4) % 2) ? [0.85, 0.1, 0.1] : [0.95, 0.95, 0.95]);
+    let kc = (s) => ((Math.floor(s / 4) % 2) ? [0.85, 0.1, 0.1] : [0.95, 0.95, 0.95]), kuv = 1;
+    if (this.world.map.deluxe) { kmat.map = deluxeKerbTexture(); kc = () => [1, 1, 1]; kuv = 8; }   // crisp painted blocks rather than blended vertex colours
     const kerb = (t) => t.kerb;
-    this._ribbon({ offA: hw, offB: (t) => hw(t) + 1.2, yOff: 0.06, color: kc, mat: kmat, filter: (t) => t.kerb && !t.noKerbR });
-    this._ribbon({ offA: (t) => -hw(t) - 1.2, offB: (t) => -hw(t), yOff: 0.06, color: kc, mat: kmat, filter: kerb });
+    this._ribbon({ offA: hw, offB: (t) => hw(t) + 1.2, yOff: 0.06, color: kc, mat: kmat, uvScale: kuv, filter: (t) => t.kerb && !t.noKerbR });
+    this._ribbon({ offA: (t) => -hw(t) - 1.2, offB: (t) => -hw(t), yOff: 0.06, color: kc, mat: kmat, uvScale: kuv, filter: kerb });
     // start/finish line + gantry
     const t0 = T[0], W = t0.w;
     const line = new THREE.Mesh(new THREE.PlaneGeometry(W, 2), new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -4 }));
@@ -266,7 +271,7 @@ export class WorldView {
     line.position.set(t0.x, this.world.heightAtGrid(t0.x, t0.z) + 0.05, t0.z);
     this.scene.add(line);
     const gantry = new THREE.Group();
-    const pm = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const pm = new THREE.MeshLambertMaterial({ color: this.world.map.deluxe ? 0xffb413 : 0x333333 });
     for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7, 0.5), pm); post.position.set(s * (W / 2 + 3), 3.5, 0); gantry.add(post); }
     const beam = new THREE.Mesh(new THREE.BoxGeometry(W + 6.5, 1.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x1565c0 })); beam.position.y = 7; gantry.add(beam);
     // sign panels fixed to both faces of the beam (a camera-facing sprite clipped into the beam)

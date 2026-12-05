@@ -17,13 +17,17 @@ export function buildKartScenery(view) {
   const frame = (d, lat = 0) => { const t = T[idx(d)], x = t.x + t.rx * lat, z = t.z + t.rz * lat; return { x, z, y: world.heightAtGrid(x, z), yaw: Math.atan2(t.tx, t.tz), t }; };
   const hw = (d) => T[idx(d)].w / 2;
   const span = (d0, d1) => (d1 < d0 ? d1 + L : d1) - d0;
-  const keepOut = [];
+  const keepOut = view.keepOut = [];
+  view.standRows = [];
   // nothing is placed where it would sit on the circuit: r metres clear of the track edge, on every part of the lap
   const free = (x, z, r) => !T.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < (s.w / 2 + r) ** 2);
   const group = new THREE.Group(); scene.add(group);
   const lam = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, ...extra });
   const mat = { concrete: lam(0xd2cfc8, { map: view.detail }), white: lam(0xf3f3f0), grey: lam(0x8d9196), dark: lam(0x2c2f33), orange: lam(0xff7a1a), red: lam(0xc62828), yellow: lam(0xf2b705), roof: lam(0xe9ecef), blue: lam(0x1d4f91),
     steel: new THREE.MeshStandardMaterial({ color: 0xb8bec4, metalness: 0.75, roughness: 0.35 }), glass: new THREE.MeshStandardMaterial({ color: 0x2b4258, metalness: 0.6, roughness: 0.12 }) };
+  if (map.deluxe) {                                                                      // a brighter coat of paint
+    mat.concrete.color.set(0xffe2b0); mat.grey.color.set(0x5b8796); mat.white.color.set(0xfff6e6); mat.dark.color.set(0x27406b); mat.roof.color.set(0xc26a5c); mat.roof.emissive.set(0x4a201a); mat.red.color.set(0xff3b30); mat.orange.color.set(0xff8c1a);
+  }
   const BOX = new THREE.BoxGeometry(1, 1, 1); BOX.translate(0, 0.5, 0);
   const box = (w, h, d, m, x, y, z, yaw = 0) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.rotation.y = yaw; o.castShadow = h > 1.5; o.receiveShadow = true; group.add(o); return o; };
   const panel = (w, h, m, x, y, z, faceYaw, uRepeat = 1) => {
@@ -86,7 +90,7 @@ export function buildKartScenery(view) {
   }
 
   // ---- covered stand opposite the pits, a smaller one on the outside of the hairpin
-  const seat = new THREE.MeshLambertMaterial({ map: seatTexture('#1f4e9a'), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const seat = new THREE.MeshLambertMaterial({ map: seatTexture(map.deluxe ? '#1f8fff' : '#1f4e9a'), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const stand = (d0, d1, side, lat0, rows = 7, bays = 3, dx = 0) => {
     let cur = 0;
     const fr = (d, lat) => { const q = frame(d, lat); q.x += cur; return q; };   // dx: shift along world x (a number, or one per bay)
@@ -98,10 +102,15 @@ export function buildKartScenery(view) {
       for (let r = 0; r < rows; r++) {
         const g = fr(d, side * (lat0 + (r + 0.5) * 0.9)), top = base + 0.5 + (r + 1) * 0.45;
         box(0.9, top - base, len - 0.6, mat.concrete, g.x, base, g.z, f.yaw);
+        view.standRows.push({ x: g.x, y: top, z: g.z, tx: f.t.tx, tz: f.t.tz, len: len - 0.6 });
         panel(len - 0.6, 0.45, seat, g.x - side * g.t.rx * 0.51, top - 0.45, g.z - side * g.t.rz * 0.51, Math.atan2(-side * f.t.rx, -side * f.t.rz), (len - 0.6) / 5);
       }
       const rH = base + 0.5 + rows * 0.45 + 2.6, roof = fr(d, side * (lat0 + rows * 0.45));
       const r2 = box(rows * 0.9 + 1.6, 0.25, len - 0.3, mat.roof, roof.x, rH, roof.z, f.yaw); r2.rotation.z = side * 0.06;
+      if (map.deluxe) {                                                    // striped valance along the front of the roof
+        const n = Math.max(1, Math.round((len - 0.3) / 1.3)), seg = (len - 0.3) / n;
+        for (let j = 0; j < n; j++) { const v = fr(d - len / 2 + 0.15 + (j + 0.5) * seg, side * (lat0 - 0.8)); box(0.14, 0.55, seg, j % 2 ? mat.white : mat.yellow, v.x, rH - 0.45, v.z, f.yaw); }
+      }
       for (const u of [-0.5, 0.5]) { const p = fr(d + u * len, side * (lat0 + rows * 0.9)); box(0.25, rH - base, 0.25, mat.steel, p.x, base, p.z, f.yaw); }
       solid(f.x, f.z, rows * 0.9 + 1, len, f.yaw, rH - base);
     }
@@ -151,11 +160,17 @@ export function buildKartScenery(view) {
   for (let k = 0; k < 7; k++) {
     const d = PIT.from + 18 + k * 17, f = frame(d, glat1 + 14 + (k % 2) * 8), c = tentCols[k % tentCols.length];
     if (!free(f.x, f.z, 7)) continue;
-    box(5, 2.6, 6, lam(c), f.x, f.y, f.z, f.yaw); box(5.6, 0.3, 6.6, mat.roof, f.x, f.y + 2.6, f.z, f.yaw); keepOut.push({ x: f.x, z: f.z, r: 6 });
+    if (map.deluxe) {                                                   // pitched marquees
+      box(5, 2.4, 6, mat.white, f.x, f.y, f.z, f.yaw);
+      for (const u of [-2, 0, 2]) box(5.08, 2.4, 0.9, lam(c), f.x + f.t.tx * u, f.y, f.z + f.t.tz * u, f.yaw);   // striped walls
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.4, 4), lam(c, { emissive: new THREE.Color(c).multiplyScalar(0.12) }));
+      peak.position.set(f.x, f.y + 3.6, f.z); peak.rotation.y = f.yaw + Math.PI / 4; peak.scale.z = 1.18; peak.castShadow = true; group.add(peak);
+    } else { box(5, 2.6, 6, lam(c), f.x, f.y, f.z, f.yaw); box(5.6, 0.3, 6.6, mat.roof, f.x, f.y + 2.6, f.z, f.yaw); } keepOut.push({ x: f.x, z: f.z, r: 6 });
     if (k % 2 === 0) { const v = frame(d + 8, glat1 + 26); if (!free(v.x, v.z, 6)) continue; box(2.4, 2.6, 6.4, lam(0xe8e8e8), v.x, v.y, v.z, v.yaw); keepOut.push({ x: v.x, z: v.z, r: 5 }); }
   }
 
   // ---- trees: a belt of woodland around the site, clear of the circuit and the paddock
+  if (map.deluxe) return;                                            // the deluxe layer plants its own
   const trees = [];
   const tooClose = (x, z, r) => { const info = world.trackInfo(x, z); return info.index >= 0 && info.dist < r; };
   for (let tries = 0; tries < 20000 && trees.length < 260; tries++) {

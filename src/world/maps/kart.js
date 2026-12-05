@@ -65,7 +65,8 @@ export default {
     if (sid !== SURF.Grass) return 1;
     return Math.floor((x + z * 0.35) / 6) % 2 ? 0.94 : 1.06;            // mown stripes
   },
-  sky: { top: 0x4f86d4, bottom: 0xcfe0ee, fog: 0xc6d8e6, sun: 2.1, hemi: 1.3, fogNear: 200, fogFar: 1400 },
+  deluxe: true,           // the enhanced graphics layer (src/render/deluxe)
+  sky: { top: 0x3a76c8, bottom: 0xabd0ee, fog: 0xb3d1e8, sun: 2.05, hemi: 0.95, fogNear: 260, fogFar: 1900 },
 
   // tyre walls on both sides all the way round, a low pit wall between the track and the pit lane
   walls(world) {

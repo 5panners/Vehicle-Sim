@@ -21,6 +21,8 @@ import { HUD } from './ui/HUD.js';
 import { TuningPanel } from './ui/TuningPanel.js';
 import { VehicleAudio } from './audio/VehicleAudio.js';
 import { Multiplayer } from './net/Multiplayer.js';
+import { makePost } from './render/deluxe/post.js';
+import { deluxeEnvironment } from './render/deluxe/sky.js';
 import { Graphics } from './render/Graphics.js';
 
 const DEFAULT_CAR = 'Vantor GT';
@@ -69,6 +71,7 @@ class App {
     this.lapTimer = new LapTimer(this.world);
     this.maps = MAPS;
     this.worldView = new WorldView(this.world, scene);
+    if (this.world.map.deluxe) { this.post = makePost(renderer, scene, this.camera); this.envUpdate = deluxeEnvironment(renderer, scene); }
     this.gfx = new Graphics(this);   // shadow distance, render scale, time of day
     this.lights = new StartLights();
     let startCar = DEFAULT_CAR;                                                          // a map never picks the car: switching track keeps the one you drive
@@ -431,7 +434,8 @@ class App {
       inp.rumble(Math.min(1, t.impact + limiter), Math.min(1, slip * 0.8 + rough + scrape + (v.absActive ? 0.35 * moving : 0)));
     }
     v.wallContact = null; // consumed by effects, audio, rumble and HUD this frame
-    this.renderer.render(this.scene, this.camera);
+    if (this.post) { this.envUpdate(); this.worldView.sunDir = this.gfx.sunDir; this.post.render(); }
+    else this.renderer.render(this.scene, this.camera);
   }
 }
 
