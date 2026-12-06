@@ -10,7 +10,6 @@ import { buildCityScenery } from './scenery/city.js';
 import { buildSpaScenery } from './scenery/spa.js';
 import { buildSandownScenery } from './scenery/sandown.js';
 import { buildBarcelonaScenery } from './scenery/barcelona.js';
-import { buildRockiesScenery } from './scenery/rockies.js';
 import { skyMaterial, enhanceTerrain } from './Nature.js';
 import { batchStatic, tileInstanced } from './batch.js';
 import { buildDeluxe, deluxeSky, deluxeAsphalt, deluxeKerbTexture } from './deluxe/index.js';
@@ -62,7 +61,6 @@ export class WorldView {
     else if (scenery === 'city') buildCityScenery(this);
     else if (scenery === 'sandown') buildSandownScenery(this);
     else if (scenery === 'barcelona') buildBarcelonaScenery(this);
-    else if (scenery === 'rockies') buildRockiesScenery(this);
     else if (scenery === 'dunes') this._markers();
     if (world.map.deluxe) buildDeluxe(this);
     // static batching: the scenery's many small static meshes merged by look within 150 m cells (far fewer draw calls)

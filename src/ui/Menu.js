@@ -27,7 +27,6 @@ const TRACK_INFO = {
   stanmore: { kind: 'Kart', blurb: 'Floodlit club circuit inside a racecourse: two straights and eight tight corners.' },
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
   bigcross: { kind: 'Off-road', blurb: 'Figure-of-eight with a flat crossing and esses: a big table-top jump, berms, whoops and banked turns.' },
-  rockies: { kind: 'Hill climb', blurb: '3.6 km point-to-point climb of 360 m: forest, canyon passes, stream jumps, big boulders and hairpins up to the snow line.' },
   dunes: { kind: 'Off-road test', blurb: 'Switchbacks and hairpins on sand and grass: a big jump, berms, whoops and banked turns.' },
 };
 

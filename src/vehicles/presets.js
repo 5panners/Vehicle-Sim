@@ -323,7 +323,7 @@ PRESETS.push(makeVehicle({
   transmission: { gearRatios: [3.1, 2.15, 1.65, 1.32, 1.1], reverseRatio: -3.0, finalDrive: 5.1, shiftTime: 0.1, clutchMaxTorque: 380, efficiency: 0.9, autoShiftUpRPM: 6600, autoShiftDownRPM: 3600 },
   drivetrain: { layout: 'RWD', rearDiff: { type: 'lsd', preload: 70, powerLock: 0.6, coastLock: 0.25 } },
   brakes: { maxTorque: 2300, bias: 0.56, handbrakeTorque: 1400 },
-  steering: { maxAngle: 40, ackermann: 0.7, steerSpeed: 5.0, speedSensitivity: 0.5, countersteerAssist: 0.45 },
+  steering: { maxAngle: 50, ackermann: 0.7, steerSpeed: 5.0, speedSensitivity: 0.5, countersteerAssist: 0.45 },
   aero: { dragCoefficient: 0.75, frontalArea: 1.7, liftCoefFront: 0, liftCoefRear: 0, angularDrag: 0.35 },
   assists: { abs: false, tcs: false, stability: false },
 }));
