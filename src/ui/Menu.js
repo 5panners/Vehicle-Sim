@@ -24,7 +24,6 @@ const TRACK_INFO = {
   ardenne: { kind: 'Grand Prix', blurb: 'Seven kilometres through forested uplands: a flat-out climb from the valley floor and fast sweepers.' },
   kart: { kind: 'Kart', blurb: 'Compact club circuit with a long straight, a hairpin, an S-bend and a technical infield.' },
   city: { kind: 'Street kart', blurb: 'Between the towers of the harbour district, over a canal bridge and a jump.' },
-  serena: { kind: 'Kart', blurb: 'Coastal figure-of-eight over a stone viaduct and through a headland tunnel, between pastel villages.' },
   stanmore: { kind: 'Kart', blurb: 'Floodlit club circuit inside a racecourse: two straights and eight tight corners.' },
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
   bigcross: { kind: 'Off-road', blurb: 'Figure-of-eight with a flat crossing and esses: a big table-top jump, berms, whoops and banked turns.' },

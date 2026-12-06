@@ -7,7 +7,6 @@ import { smoothstep } from '../physics/math.js';
 import { buildBrandsScenery } from './scenery/brandsHatch.js';
 import { buildKartScenery } from './scenery/kart.js';
 import { buildCityScenery } from './scenery/city.js';
-import { buildAmalfiScenery } from './scenery/amalfi.js';
 import { buildSpaScenery } from './scenery/spa.js';
 import { buildSandownScenery } from './scenery/sandown.js';
 import { buildBarcelonaScenery } from './scenery/barcelona.js';
@@ -60,7 +59,6 @@ export class WorldView {
     else if (scenery === 'spa') buildSpaScenery(this);
     else if (scenery === 'kart') buildKartScenery(this);
     else if (scenery === 'city') buildCityScenery(this);
-    else if (scenery === 'amalfi') buildAmalfiScenery(this);
     else if (scenery === 'sandown') buildSandownScenery(this);
     else if (scenery === 'barcelona') buildBarcelonaScenery(this);
     else if (scenery === 'dunes') this._markers();

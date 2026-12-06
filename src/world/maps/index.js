@@ -4,11 +4,10 @@ import brands from './brandsHatch.js';
 import spa from './spa.js';
 import kart from './kart.js';
 import city from './city.js';
-import amalfi from './amalfi.js';
 import sandown from './sandown.js';
 import barcelona from './barcelona.js';
 import dunes from './dunes.js';
 import bigcross from './bigcross.js';
 
-export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [amalfi.id]: amalfi, [sandown.id]: sandown, [barcelona.id]: barcelona, [dunes.id]: dunes, [bigcross.id]: bigcross };
+export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [sandown.id]: sandown, [barcelona.id]: barcelona, [dunes.id]: dunes, [bigcross.id]: bigcross };
 export const DEFAULT_MAP = 'bramley';
