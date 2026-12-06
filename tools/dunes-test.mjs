@@ -1,5 +1,5 @@
 // Headless check of the off-road map: ground profile and bot laps (with air time and resets).
-//   node tools/dunes-test.mjs ["car name"] [dunes|canyon]
+//   node tools/dunes-test.mjs ["car name"] [dunes|bigcross]
 import { World } from '../src/world/World.js';
 import { MAPS } from '../src/world/maps/index.js';
 import { Vehicle } from '../src/physics/Vehicle.js';
