@@ -47,7 +47,7 @@ const sm = (a, b, s) => smoothstep(a, b, s);
 const LAKE = [1700, 1880];
 const lakeAt = (s) => sm(LAKE[0] - 30, LAKE[0] + 30, s) * sm(LAKE[1] + 30, LAKE[1] - 30, s);       // 0..1, the basin of the lake
 const gorgeAt = (s) => sm(430, 470, s) * sm(670, 630, s);                                          // a narrow stretch
-const halfWidth = (s) => 28 - 5 * gorgeAt(s) + 24 * lakeAt(s);                                      // canyon floor, centre to foot of the wall
+const halfWidth = (s) => 9.5 - 1.5 * gorgeAt(s) + 24 * lakeAt(s);                                      // canyon floor, centre to foot of the wall
 const ICE = [LAKE, [1254, 1290]];
 const flatAt = (s) => sm(LAKE[0] - 90, LAKE[0], s) * sm(LAKE[1] + 90, LAKE[1], s);                  // the floor eases flat over the approach to the lake
 const SNOW = [[880, 1010]];
@@ -125,10 +125,10 @@ export default {
   kerbs: 'corners',
   kerbCurvature: 10,             // no kerbs
   bankFade: [0.008, 0.03],
-  bankReach: [1.5, 5],           // the tilt stops just past the inside edge (no trench) and carries on under the berm outside
+  bankReach: [1.5, 3],           // the tilt stops at the foot of the wall on the outside
   runoff: 0,
-  blend: 10,
-  scenery: 'dunes',
+  blend: 3.5,
+  scenery: 'canyon',           // the walls guide the way: no marker posts
   trackPoints: TRACK,
   noRibbon: () => true,          // no tarmac ribbon: the ground itself is the track
   sky: { top: 0x6f93bd, bottom: 0xdce6ee, fog: 0xc9d6e2, sun: 1.7, hemi: 0.95, fogNear: 220, fogFar: 950 },
@@ -152,9 +152,6 @@ export default {
     const s = lapDistance(near.idx, t, x, z, T.length);
     if (d <= hw + 1) out.surf = inAny(ICE, s) ? SURF.Ice : inAny(SNOW, s) ? SURF.Snow : SURF.Dirt;
     out.h += features(s) * smoothstep(hw + 2.5, hw - 0.5, d);
-    // berm round the outside of the corners
-    const turn = clamp((Math.abs(t.curv) - 0.008) / 0.016, 0, 1);
-    if (turn > 0 && near.lat * t.curv < 0) out.h += 1.6 * turn * smoothstep(hw - 1.6, hw + 1.4, d) * smoothstep(hw + 6, hw + 2, d);
   },
 
   // red rock walls banded by height, snow on the ledges and the top, pale ice on the lake, dirt tracks, orange take-off lips
