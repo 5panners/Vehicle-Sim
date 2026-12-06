@@ -47,7 +47,7 @@ const TRACK = [...LINE.points.slice(LINE_AT), ...LINE.points.slice(0, LINE_AT)].
 
 // stretches of the lap, in metres from the start line
 const SAND = [259, 572];
-const WHOOPS = { from: 423, count: 4, wave: 10, height: 0.6 };
+const WHOOPS = { from: 423, count: 4, wave: 10, height: 0.42 };
 const JUMPS = [
   { from: 28, up: 14, top: 6, down: 38, height: 2.2 },     // the big table-top on the main straight
   { from: 306, up: 7, top: 4, down: 10, height: 0.8 },     // small one in the sand
