@@ -27,7 +27,7 @@ const TRACK_INFO = {
   serena: { kind: 'Kart', blurb: 'Coastal figure-of-eight over a stone viaduct and through a headland tunnel, between pastel villages.' },
   stanmore: { kind: 'Kart', blurb: 'Floodlit club circuit inside a racecourse: two straights and eight tight corners.' },
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
-  canyon: { kind: 'Off-road', blurb: '1.25 km: jump the crossover, bermed dirt and sand turns, and tight tarmac over a 50 m hill and valley.' },
+  canyon: { kind: 'Off-road', blurb: '1.25 km: jump the crossover, bermed dirt and sand turns, and tight tarmac dropping into a 24 m valley.' },
   dunes: { kind: 'Off-road test', blurb: 'Switchbacks and hairpins on sand and grass: a big jump, berms, whoops and banked turns.' },
 };
 

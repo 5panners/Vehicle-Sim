@@ -1,6 +1,6 @@
 // Cross Canyon: a 1.25 km off-road circuit for the buggy. The main straight jumps clean over the road that comes back
-// underneath it, banked and bermed turns run through dirt and sand, and a tight tarmac section climbs a hill and drops
-// into a valley (50 m from top to bottom). No scenery beyond markers.
+// underneath it, banked and bermed turns run through dirt and sand, and a tight tarmac section drops into a valley
+// (24 m deep). No scenery beyond markers.
 import { smoothstep, clamp } from '../../physics/math.js';
 import { SURF } from '../Surfaces.js';
 import { fbm } from '../noise.js';
@@ -44,9 +44,8 @@ function centreline(P, spacing) {
   return { points, length };
 }
 
-// the landform: a hill at the east end of the tarmac and a valley at the west end, flat where the straight and crossover are
+// the landform: a valley at the west end of the tarmac, flat where the straight and crossover are
 const HILLS = [
-  { x: 121, z: 113, rx: 156, rz: 111, h: 29 },
   { x: -109, z: 124, rx: 141, rz: 116, h: -24 },
 ];
 function landform(x, z) {
