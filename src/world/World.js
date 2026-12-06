@@ -138,45 +138,49 @@ export class World {
       const t2 = t * t, t3 = t2 * t;
       return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
     };
+    // (maps with openTrack are point-to-point stages: the spline runs from the first point to the last without closing)
+    const open = !!this.map.openTrack, spans = open ? N - 1 : N, P = (i) => (open ? pts[Math.min(N - 1, Math.max(0, i))] : pts[(i + N) % N]);
     const dense = [];
-    for (let i = 0; i < N; i++) {
-      const a = pts[(i - 1 + N) % N], b = pts[i], c = pts[(i + 1) % N], d = pts[(i + 2) % N];
+    for (let i = 0; i < spans; i++) {
+      const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2);
       for (let s = 0; s < 200; s++) {
         const t = s / 200;
         dense.push([cr(a[0], b[0], c[0], d[0], t), cr(a[1], b[1], c[1], d[1], t), cr(a[2], b[2], c[2], d[2], t), cr(a[3], b[3], c[3], d[3], t),
           cr(a[4] ?? W0, b[4] ?? W0, c[4] ?? W0, d[4] ?? W0, t)]);
       }
     }
+    if (open) { const e = pts[N - 1]; dense.push([e[0], e[1], e[2], e[3], e[4] ?? W0]); }
     // resample to ~1 m spacing
     const samples = [];
     let acc = 0;
     samples.push(dense[0]);
-    for (let i = 1; i <= dense.length; i++) {
-      const p = dense[i % dense.length], q = dense[i - 1];
+    const D = dense.length;
+    for (let i = 1; i <= (open ? D - 1 : D); i++) {
+      const p = dense[i % D], q = dense[i - 1];
       acc += Math.hypot(p[0] - q[0], p[1] - q[1]);
       if (acc >= 1) { samples.push(p); acc = 0; }
     }
-    const M = samples.length;
+    const M = samples.length, at = (i) => (open ? Math.min(M - 1, Math.max(0, i)) : (i + M) % M);
     this.track = samples.map((s, i) => {
-      const nx = samples[(i + 1) % M], pv = samples[(i - 1 + M) % M];
+      const nx = samples[at(i + 1)], pv = samples[at(i - 1)];
       let tx = nx[0] - pv[0], tz = nx[1] - pv[1];
       const l = Math.hypot(tx, tz); tx /= l; tz /= l;
       return { x: s[0], z: s[1], y: s[2], bank: s[3] * Math.PI / 180, w: s[4], tx, tz, rx: -tz, rz: tx, curv: 0, kerb: true, i };
     });
     // signed curvature (+ = turning right)
     for (let i = 0; i < M; i++) {
-      const a = this.track[(i - 6 + M) % M], b = this.track[(i + 6) % M];
+      const a = this.track[at(i - 6)], b = this.track[at(i + 6)];
       const cross = a.tx * b.tz - a.tz * b.tx;
       this.track[i].curv = cross / 12;
     }
     this.trackLength = M;
     // smooth curvature
-    const c2 = this.track.map((_, i) => { let s = 0; for (let k = -10; k <= 10; k++) s += this.track[(i + k + M) % M].curv; return s / 21; });
+    const c2 = this.track.map((_, i) => { let s = 0; for (let k = -10; k <= 10; k++) s += this.track[at(i + k)].curv; return s / 21; });
     this.track.forEach((t, i) => (t.curv = c2[i]));
     // longitudinal gradient (dy per metre along) so the heightfield can interpolate along the
     // slope between samples instead of stepping (matters on hilly circuits)
     this.track.forEach((t, i) => {
-      const a = this.track[(i - 1 + M) % M], b = this.track[(i + 1) % M];
+      const a = this.track[at(i - 1)], b = this.track[at(i + 1)];
       t.dy = (b.y - a.y) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
     });
     this.maxHalfWidth = Math.max(...this.track.map((t) => t.w)) / 2;

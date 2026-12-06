@@ -10,6 +10,7 @@ import { buildCityScenery } from './scenery/city.js';
 import { buildSpaScenery } from './scenery/spa.js';
 import { buildSandownScenery } from './scenery/sandown.js';
 import { buildBarcelonaScenery } from './scenery/barcelona.js';
+import { buildRockiesScenery } from './scenery/rockies.js';
 import { skyMaterial, enhanceTerrain } from './Nature.js';
 import { batchStatic, tileInstanced } from './batch.js';
 import { buildDeluxe, deluxeSky, deluxeAsphalt, deluxeKerbTexture } from './deluxe/index.js';
@@ -61,6 +62,7 @@ export class WorldView {
     else if (scenery === 'city') buildCityScenery(this);
     else if (scenery === 'sandown') buildSandownScenery(this);
     else if (scenery === 'barcelona') buildBarcelonaScenery(this);
+    else if (scenery === 'rockies') buildRockiesScenery(this);
     else if (scenery === 'dunes') this._markers();
     if (world.map.deluxe) buildDeluxe(this);
     // static batching: the scenery's many small static meshes merged by look within 150 m cells (far fewer draw calls)
@@ -264,7 +266,7 @@ export class WorldView {
     this._ribbon({ offA: hw, offB: (t) => hw(t) + 1.2, yOff: 0.06, color: kc, mat: kmat, uvScale: kuv, filter: (t) => t.kerb && !t.noKerbR });
     this._ribbon({ offA: (t) => -hw(t) - 1.2, offB: (t) => -hw(t), yOff: 0.06, color: kc, mat: kmat, uvScale: kuv, filter: kerb });
     // start/finish line + gantry
-    const t0 = T[0], W = t0.w;
+    const t0 = T[this.world.map.openTrack ? (this.world.map.stageStart ?? 0) : 0], W = t0.w;
     const line = new THREE.Mesh(new THREE.PlaneGeometry(W, 2), new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -4 }));
     line.rotation.x = -Math.PI / 2; line.rotation.z = Math.atan2(t0.tx, t0.tz);
     line.position.set(t0.x, this.world.heightAtGrid(t0.x, t0.z) + 0.05, t0.z);
@@ -306,7 +308,7 @@ export class WorldView {
     gantry.rotation.y = Math.atan2(t0.tx, t0.tz);
     gantry.traverse((o) => { o.castShadow = true; });
     this.scene.add(gantry);
-    this._grid();
+    if (!this.world.map.openTrack) this._grid();
   }
 
   /** number of start lights lit (0-5) */

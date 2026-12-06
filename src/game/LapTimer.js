@@ -7,6 +7,8 @@
 export class LapTimer {
   constructor(world, { maxOff = 45 } = {}) {
     this.world = world; this.M = world.trackLength; this.maxOff = maxOff;
+    this.stage = !!world.map.openTrack;                    // a point-to-point stage: timed from the start line to the finish, then back to the start
+    this.startAt = world.map.stageStart ?? 12;
     this.best = null; this.bestSectors = [null, null, null];
     this.reset();
   }
@@ -34,6 +36,7 @@ export class LapTimer {
     let event = null;
     if (this.running) this.lapTime += dt;
     if (this.idx < 0) { this.idx = i; return null; }
+    if (this.stage) return this._stage(i, off);
     let delta = i - this.idx;
     const crossed = delta < -M / 2;                // wrapped forwards past index 0 (the line)
     if (delta > M / 2) delta -= M; else if (delta < -M / 2) delta += M;
@@ -53,6 +56,26 @@ export class LapTimer {
     } else if (this.running && this.sector < 2 && this.progress > ((this.sector + 1) * M) / 3) {
       this._sectorDone(this.sector); this.sector++; event = event || 'sector';
     }
+    return event;
+  }
+
+  _stage(i, off) {
+    const M = this.M, from = this.idx, A = this.startAt, end = M - 10; let event = null;
+    this.idx = i;
+    if (this.running) this.progress += i - from;
+    if (off > this.maxOff && this.running && this.valid) { this.valid = false; event = 'invalid'; }
+    if (!this.running && from < A && i >= A && i < A + 40) {      // over the start line
+      this.running = true; this.lapTime = 0; this.progress = 0; this.valid = true; this.sector = 0; this.sectorStart = 0; this.sectors = [null, null, null]; this.lap++;
+      return 'start';
+    }
+    if (this.running && i >= end) {                             // over the finish line
+      this._sectorDone(2);
+      this.last = { time: this.lapTime, valid: this.valid };
+      if (this.valid && (this.best === null || this.lapTime < this.best)) { this.best = this.lapTime; this.last.best = true; }
+      this.running = false;
+      return 'lap';
+    }
+    if (this.running && this.sector < 2 && this.progress > ((this.sector + 1) * (end - A)) / 3) { this._sectorDone(this.sector); this.sector++; event = event || 'sector'; }
     return event;
   }
 

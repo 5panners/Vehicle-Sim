@@ -383,7 +383,8 @@ class App {
       if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
       if (v.body.position.y < -60) this.spawn(this.spawnNames[this.spawnIndex]);
       const lt = this.lapTimer, ev = lt.update(dt * (this.slowmo ? 0.25 : 1), v.body.position.x, v.body.position.z);
-      if (ev === 'lap') this.hud.showToast(`Lap ${LapTimer.fmt(lt.last.time)}${lt.last.valid ? (lt.last.best ? ' · BEST' : '') : ' · invalid'}`, 3000);
+      if (ev === 'lap') this.hud.showToast(`${lt.stage ? 'Stage' : 'Lap'} ${LapTimer.fmt(lt.last.time)}${lt.last.valid ? (lt.last.best ? ' · BEST' : '') : ' · invalid'}`, 3000);
+      if (ev === 'lap' && lt.stage) { const keep = lt.last; this.spawn(this.spawnNames[this.spawnIndex]); lt.last = keep; }      // a stage ends at the summit: back to the start for another run
       else if (ev === 'invalid') this.hud.showToast('Track limits — lap invalidated', 1500);
     }
 
