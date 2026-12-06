@@ -234,7 +234,10 @@ export class World {
             const bankLat = this.map.signedBank ? lat : Math.sign(s.curv || 1) * lat;
             // (maps with bankFade fade the banking out where the bend straightens, so it never flips side with a step)
             const bank = this.map.bankFade ? s.bank * smoothstep(this.map.bankFade[0], this.map.bankFade[1], Math.abs(s.curv)) : s.bank;
-            trackH[k] = s.y + s.dy * along - Math.sin(bank) * clamp(bankLat, -s.w, s.w);
+            // (maps with bankReach = [inside, outside] metres stop the tilt a little past the road edge, so the inside of a bend
+            // doesn't keep falling away into a trench; the default carries it out to the full width either side)
+            const reach = this.map.bankReach, hw = s.w / 2;
+            trackH[k] = s.y + s.dy * along - Math.sin(bank) * (reach ? clamp(bankLat, -(hw + reach[1]), hw + reach[0]) : clamp(bankLat, -s.w, s.w));
             gravel[k] = map.gravel?.(s, lat, d, s.w / 2, this) ? 1 : 0;
           }
         }

@@ -10,6 +10,7 @@ import barcelona from './barcelona.js';
 import dunes from './dunes.js';
 import canyon from './crossover.js';
 import bigcross from './bigcross.js';
+import dirtcanyon from './dirtcanyon.js';
 
-export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [amalfi.id]: amalfi, [sandown.id]: sandown, [barcelona.id]: barcelona, [dunes.id]: dunes, [canyon.id]: canyon, [bigcross.id]: bigcross };
+export const MAPS = { [test.id]: test, [brands.id]: brands, [spa.id]: spa, [kart.id]: kart, [city.id]: city, [amalfi.id]: amalfi, [sandown.id]: sandown, [barcelona.id]: barcelona, [dunes.id]: dunes, [canyon.id]: canyon, [bigcross.id]: bigcross, [dirtcanyon.id]: dirtcanyon };
 export const DEFAULT_MAP = 'bramley';

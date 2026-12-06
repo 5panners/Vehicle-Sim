@@ -5,7 +5,7 @@ import { smoothstep, clamp } from '../../physics/math.js';
 import { SURF } from '../Surfaces.js';
 import { fbm } from '../noise.js';
 
-const WIDTH = 11, BANK_DIRT = 12, BANK_TARMAC = 4;
+const WIDTH = 11, BANK_DIRT = 15, BANK_TARMAC = 4;
 
 // [x, z] points the lap passes through, starting at the beginning of the main straight
 const CONTROL = [
@@ -106,6 +106,7 @@ export default {
   kerbs: 'corners',
   kerbCurvature: 10,             // no kerb geometry: they are painted on the tarmac below
   bankFade: [0.008, 0.03],
+  bankReach: [1.5, 5],           // the tilt stops just past the inside edge (no trench) and carries on under the berm outside
   runoff: 0,
   blend: 11,
   scenery: 'dunes',
@@ -125,7 +126,7 @@ export default {
     out.h += features(s) * smoothstep(hw + 2.5, hw - 0.5, d);
     // berm round the outside of the loose-surface corners
     const turn = clamp((Math.abs(t.curv) - 0.008) / 0.016, 0, 1);
-    if (turn > 0 && !onTarmac(s) && near.lat * t.curv < 0) out.h += 1.1 * turn * smoothstep(hw - 1.6, hw + 1.4, d) * smoothstep(hw + 6, hw + 2, d);
+    if (turn > 0 && !onTarmac(s) && near.lat * t.curv < 0) out.h += 1.6 * turn * smoothstep(hw - 1.6, hw + 1.4, d) * smoothstep(hw + 6, hw + 2, d);
   },
 
   // slopes facing away are darker and crests lighter; orange take-off lips; red and white kerbs on the tarmac bends

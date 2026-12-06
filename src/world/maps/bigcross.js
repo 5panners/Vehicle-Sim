@@ -5,14 +5,14 @@ import { smoothstep, clamp } from '../../physics/math.js';
 import { SURF } from '../Surfaces.js';
 import { fbm } from '../noise.js';
 
-const BANK = 12, WIDTH = 11;
+const BANK = 15, WIDTH = 11;
 
 // [x, z] points the lap passes through, starting near the beginning of the main straight
 const CONTROL = [
-  [-66.3, 69.4], [0.1, 69.4], [62, 69.4], [75.9, 48.9], [81.4, 34.8], [74.7, 20.3], [39.5, 2.5],
-  [0.5, -16.6], [-38.9, -30.7], [-70.8, -45.7], [-80.7, -63.8], [-79.6, -79], [-62.3, -91.5], [-27.2, -77.7],
-  [0.7, -78.9], [31.7, -70.7], [57.1, -87.9], [80.2, -80.1], [86.2, -55.3], [75.3, -41.8], [36.9, -38.5],
-  [-0.2, -14.3], [-34.1, 3.5], [-72.1, 23.2], [-88.7, 47.3], [-81.1, 65],
+  [-66.3, 69.4], [0.1, 69.4], [62, 69.4], [77.8, 49.6], [80.7, 33.4], [74.3, 20.1], [39.5, 2.5],
+  [0.5, -16.6], [-38.6, -30.9], [-70.8, -45.7], [-80.7, -63.8], [-79.6, -79], [-62, -90.5], [-27.2, -77.7],
+  [0.7, -78.9], [31.7, -70.7], [58.3, -82.7], [78.7, -78.7], [85.8, -55.5], [75.3, -41.8], [37.2, -37.4],
+  [-0.3, -14.9], [-33.1, 4.7], [-72.1, 23.2], [-88.7, 47.3], [-81.1, 65],
 ];
 
 /** a smooth closed (centripetal Catmull-Rom) line through the points, resampled evenly */
@@ -81,7 +81,8 @@ export default {
   surfaceAwareBots: true,        // practice bots slow down for the loose ground
   kerbs: 'corners',
   kerbCurvature: 10,             // no kerbs
-  bankFade: [0.008, 0.03],       // banking only in the bends, flat where one turns into the next
+  bankFade: [0.008, 0.03],
+  bankReach: [1.5, 5],           // the tilt stops just past the inside edge (no trench) and carries on under the berm outside
   runoff: 0,
   blend: 11,
   scenery: 'dunes',
@@ -101,7 +102,7 @@ export default {
     out.h += features(s) * smoothstep(hw + 2.5, hw - 0.5, d);
     // berm: a bank of earth round the outside of each loop, rideable from just inside the edge
     const turn = clamp((Math.abs(t.curv) - 0.008) / 0.016, 0, 1);
-    if (turn > 0 && near.lat * t.curv < 0) out.h += 1.1 * turn * smoothstep(hw - 1.6, hw + 1.4, d) * smoothstep(hw + 6, hw + 2, d);
+    if (turn > 0 && near.lat * t.curv < 0) out.h += 1.6 * turn * smoothstep(hw - 1.6, hw + 1.4, d) * smoothstep(hw + 6, hw + 2, d);
   },
 
   // painted into the ground so the shapes read from the driver's seat: slopes facing away are darker, crests lighter,

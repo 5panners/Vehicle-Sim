@@ -29,6 +29,7 @@ const TRACK_INFO = {
   vallmar: { kind: 'Grand Prix', blurb: 'Modern Grand Prix circuit: a kilometre-long straight, painted run-off and a stadium finish.' },
   canyon: { kind: 'Off-road', blurb: '1.25 km: jump the crossover, bermed dirt and sand turns, and tight tarmac dropping into a 24 m valley.' },
   bigcross: { kind: 'Off-road', blurb: 'Figure-of-eight with a flat crossing and esses: a big table-top jump, berms, whoops and banked turns.' },
+  dirtcanyon: { kind: 'Off-road', blurb: '2.4 km down a sheer-walled canyon: snowy ledges, a frozen lake, ice patches, a crossover and high-speed table-top jumps.' },
   dunes: { kind: 'Off-road test', blurb: 'Switchbacks and hairpins on sand and grass: a big jump, berms, whoops and banked turns.' },
 };
 
